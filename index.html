@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V5.0</title>
+<title>RD STYLE AI STUDIO — V5.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -104,6 +104,13 @@ select.select option{background:#0d0d0d}
 .ref-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:var(--danger);display:flex;align-items:center;justify-content:center;transition:transform .15s}
 .ref-x:hover{transform:scale(1.1)}
 .ref-x svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.5}
+/* V5.1 — per-piece lock pill on the Top / Bottom reference slots */
+.ref-lock{position:absolute;left:8px;bottom:8px;right:8px;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 8px;border-radius:999px;background:rgba(0,0,0,0.62);backdrop-filter:blur(8px);border:1px solid var(--line);color:#fff;font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;transition:all .15s;white-space:nowrap;overflow:hidden}
+.ref-lock:hover{background:rgba(0,0,0,0.85);border-color:rgba(255,255,255,0.4)}
+.ref-lock.on{background:#7CFF9B;border-color:#7CFF9B;color:#000}
+.ref-lock.on:hover{background:#a3ffb9}
+.ref-lock svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.5}
+.ref-preview.locked{border-color:#7CFF9B;box-shadow:0 0 0 1px rgba(124,255,155,0.35)}
 .note-box{margin-top:12px;padding:12px;background:var(--fill);border:1px solid var(--line);border-radius:12px;font-size:11px;line-height:1.5;color:var(--muted)}
 .note-box b{color:#fff}
 .note-box a,.note-box .linkbtn{color:#fff;text-decoration:underline;cursor:pointer}
@@ -343,7 +350,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.0</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.1</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -929,6 +936,29 @@ select.select option{background:#0d0d0d}
 //     the ladder, and the On-Model style line no longer hard-codes a "natural,
 //     relaxed pose" that fought the Pose bank.
 // =====================================================================
+// V5.1 — OUTFIT LOCK, TOP / BOTTOM LOCKS, HEAD-PROPORTION FIX.
+// (1) PANTS CHANGING WITH "EVERYTHING LOCKED": the Garment Lock clause asked
+//     for "the EXACT garment" (singular — the hero top) and, with only a Top
+//     reference loaded, the styling line asked for "neutral, professional
+//     trousers", so the pants (and shoes) were re-invented on every render even
+//     with Model + Garment + Background locked. Locking a garment from an
+//     On-Model / Move render is now an OUTFIT LOCK (S.lockedGarment.kind =
+//     'outfit'): OUTFIT_LOCK_CLAUSE holds the hero garment AND the bottoms AND
+//     the footwear as the same physical items in every shot; the manifest,
+//     ladder and Lock Bar call it "Outfit"; complementClause() stops asking for
+//     neutral trousers whenever an outfit or a bottom is locked. A lock taken
+//     from a ghost-mannequin render stays a single-garment "Garment" lock.
+// (2) TOP LOCK + BOTTOM LOCK: a lock pill on the Top and Bottom reference slots
+//     (S.lockedTop / S.lockedBottom, persisted + carried by shoot groups). Lock
+//     your denim once, then swap sweaters per style: the locked piece stays in
+//     its slot (can't be cleared until unlocked), is attached as that slot's
+//     reference on every render, renders as a hero piece alongside the other
+//     slot, and is tagged a SHOOT CONSTANT in the reference clause and manifest.
+// (3) HEAD / BODY PROPORTION: a mandatory PROPORTION_RULE on every On-Model and
+//     Move prompt (head ≈ 1/7.5–1/8 of standing height, natural neck/shoulder
+//     scale, no enlarged head), and the model-identity lock now says the face
+//     must be re-scaled to the new shot's body — never pasted at the plate's size.
+// =====================================================================
 // V4.5 — BROWSE WITHOUT LOSING THE SHOOT.
 // Clicking a Studio Gallery thumbnail (or the catalog's "View" eye) is now
 // VIEW-ONLY: it shows the render on the stage but leaves every Studio setting,
@@ -1032,7 +1062,9 @@ const S = {
   moveEngine:'veo',
   refTop:null, refBottom:null, refFull:null, refShoe:null,   // garment references (any combination) + footwear reference (on-model/move)
   lockedModel:null,        // { image, label, model } — reused as identity reference
-  lockedGarment:null,      // { image, label } — reused as garment reference
+  lockedGarment:null,      // { image, label, kind:'garment'|'outfit' } — V5.1: 'outfit' holds top + bottoms + shoes
+  lockedTop:null,          // V5.1 — { image, label } locked Top reference (shoot constant)
+  lockedBottom:null,       // V5.1 — { image, label } locked Bottom reference (shoot constant)
   lockedBackground:null,   // { image, label } — reused as scene/background reference (on-model/move)
   spec:{ width:1200, height:1600, fit:'contain', bg:'transparent', format:'png', quality:0.92, dpi:300 },
   current:null,          // current preview render object
@@ -1051,7 +1083,12 @@ function init(){
   const lm = localStorage.getItem('rd_locked_model');
   if(lm){ let mm=null; try{ mm=JSON.parse(localStorage.getItem('rd_locked_model_meta')||'null'); }catch(e){ mm=null; } S.lockedModel = { image:lm, label: localStorage.getItem('rd_locked_model_label')||'Model', model:mm }; }
   const lg = localStorage.getItem('rd_locked_garment');
-  if(lg) S.lockedGarment = { image:lg, label: localStorage.getItem('rd_locked_garment_label')||'Garment' };
+  if(lg) S.lockedGarment = { image:lg, label: localStorage.getItem('rd_locked_garment_label')||'Garment', kind: localStorage.getItem('rd_locked_garment_kind')==='outfit'?'outfit':'garment' };
+  // V5.1 — per-piece Top / Bottom locks. A locked piece also seeds its reference slot.
+  const lt = localStorage.getItem('rd_locked_top');
+  if(lt){ S.lockedTop = { image:lt, label: localStorage.getItem('rd_locked_top_label')||'Top' }; S.refTop = S.refTop || lt; }
+  const lbt = localStorage.getItem('rd_locked_bottom');
+  if(lbt){ S.lockedBottom = { image:lbt, label: localStorage.getItem('rd_locked_bottom_label')||'Bottom' }; S.refBottom = S.refBottom || lbt; }
   const lb = localStorage.getItem('rd_locked_background');
   if(lb) S.lockedBackground = { image:lb, label: localStorage.getItem('rd_locked_background_label')||'Scene', clean: localStorage.getItem('rd_locked_background_clean')==='1' };
   loadConfig();               // restore saved Output Size / mode / model settings
@@ -1072,6 +1109,8 @@ function init(){
   setMode(S.mode);            // sync section visibility to the restored mode
   wireConfigPersist();        // save settings whenever they change
   initRefDnD();               // enable drag-and-drop on the top / bottom / full-body reference slots
+  if(S.refTop) showRefPreview('top');         // V5.1 — a locked Top / Bottom restores into its slot
+  if(S.refBottom) showRefPreview('bottom');
   updateRefModeNote();        // set the top/bottom/full/set helper note
   renderModelLock();
   renderGarmentLock();
@@ -1354,6 +1393,12 @@ function updateRefModeNote(){
   else if(t) msg='<b>Top style.</b> Only a top is loaded — On-Model shots pair it with neutral bottoms; the render focuses on the top.';
   else if(b) msg='<b>Bottom style.</b> Only a bottom is loaded — On-Model shots pair it with a neutral top; the render focuses on the bottom.';
   else msg='Add a <b>top</b> and/or <b>bottom</b> reference, or a <b>full-body</b> reference for dresses / jumpsuits / full looks — <b>at least one is required</b> to launch a render.';
+  // V5.1 — say which piece is a shoot constant.
+  const lt=!!S.lockedTop, lb=!!S.lockedBottom;
+  if(lt&&lb) msg+=' <b>Top &amp; Bottom are LOCKED</b> — both pieces are shoot constants and stay in every render until unlocked.';
+  else if(lb) msg+=' <b>Bottom is LOCKED</b> — the same bottom is worn in every render; swap the Top per style.';
+  else if(lt) msg+=' <b>Top is LOCKED</b> — the same top is worn in every render; swap the Bottom per style.';
+  if(S.lockedGarment && S.lockedGarment.kind==='outfit') msg+=' <b>Outfit locked</b> — top, bottoms and shoes from the locked render are held in every On-Model / Move shot.';
   el.innerHTML=msg;
 }
 // Drag-and-drop onto any reference slot (works over the empty zone or an
@@ -1407,16 +1452,55 @@ function autofillFromFilename(name){
     }
   }
 }
+// V5.1 — per-piece lock helpers (Top / Bottom slots only)
+function pieceLock(which){ return which==='top' ? S.lockedTop : which==='bottom' ? S.lockedBottom : null; }
+function isPieceLocked(which){ return !!pieceLock(which); }
 function showRefPreview(which){
   const cfg=REF_SLOTS[which];
+  const lockable = (which==='top'||which==='bottom');
+  const locked = lockable && isPieceLocked(which);
+  const LOCK_SVG='<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  const OPEN_SVG='<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>';
   document.getElementById(cfg.slot).innerHTML = `
-    <div class="ref-preview small">
+    <div class="ref-preview small ${locked?'locked':''}">
       <img src="${refVal(which)}" alt="${cfg.label} reference"/>
-      <button class="ref-x" onclick="clearRef('${which}')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      ${locked ? '' : `<button class="ref-x" title="Remove ${cfg.label}" onclick="clearRef('${which}')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`}
+      ${lockable ? (locked
+        ? `<button class="ref-lock on" title="Unlock this ${cfg.label.toLowerCase()} (it stays loaded; you can then change or remove it)" onclick="unlockPiece('${which}')">${LOCK_SVG}Locked · Unlock</button>`
+        : `<button class="ref-lock" title="Lock this ${cfg.label.toLowerCase()} for the whole shoot — the same piece is worn in every render until you unlock it" onclick="lockPiece('${which}')">${OPEN_SVG}Lock ${cfg.label}</button>`) : ''}
     </div>`;
+}
+// V5.1 — lock / unlock the piece currently loaded in the Top or Bottom slot.
+function lockPiece(which){
+  if(!(which==='top'||which==='bottom')) return;
+  const img=refVal(which); if(!img){ toast(`Load a ${which} reference first`,'err'); return; }
+  const label=(document.getElementById('styleName').value||'').trim() || (which==='top'?'Top':'Bottom');
+  const lock={ image:img, label };
+  if(which==='top') S.lockedTop=lock; else S.lockedBottom=lock;
+  persistPieceLocks();
+  showRefPreview(which); updateRefModeNote(); renderLockBar();
+  toast(which==='top' ? 'Top locked — the same top is worn in every render' : 'Bottom locked — the same bottom is worn in every render');
+}
+function unlockPiece(which){
+  if(which==='top') S.lockedTop=null; else if(which==='bottom') S.lockedBottom=null; else return;
+  persistPieceLocks();
+  if(refVal(which)) showRefPreview(which);
+  updateRefModeNote(); renderLockBar();
+  toast(which==='top' ? 'Top unlocked — the loaded top stays until you remove it' : 'Bottom unlocked — the loaded bottom stays until you remove it');
+}
+function unlockTop(){ unlockPiece('top'); }
+function unlockBottom(){ unlockPiece('bottom'); }
+function persistPieceLocks(){
+  try{
+    if(S.lockedTop){ localStorage.setItem('rd_locked_top', S.lockedTop.image); localStorage.setItem('rd_locked_top_label', S.lockedTop.label||''); }
+    else { localStorage.removeItem('rd_locked_top'); localStorage.removeItem('rd_locked_top_label'); }
+    if(S.lockedBottom){ localStorage.setItem('rd_locked_bottom', S.lockedBottom.image); localStorage.setItem('rd_locked_bottom_label', S.lockedBottom.label||''); }
+    else { localStorage.removeItem('rd_locked_bottom'); localStorage.removeItem('rd_locked_bottom_label'); }
+  }catch(e){ toast('Piece locked for this session (too large to save offline)','err'); }
 }
 function clearRef(which){
   const cfg=REF_SLOTS[which];
+  if(isPieceLocked(which)){ toast(`${cfg.label} is locked — unlock it first`,'err'); showRefPreview(which); return; }   // V5.1
   setRefVal(which, null);
   document.getElementById(cfg.slot).innerHTML = `
     <button class="upload-zone compact" onclick="document.getElementById('${cfg.input}').click()">
@@ -1615,10 +1699,28 @@ function complementClause(meta){
   if(scope==='set'){
     return `TWO-PIECE SET: the model wears BOTH the hero TOP and the hero BOTTOM from the reference images together as one coordinated outfit. Both are hero pieces — render each faithfully. Add only appropriate footwear and, if needed, minimal accessories; do NOT introduce any additional or substitute top or bottom garment beyond the two reference pieces. Show the model's hands and full-length styling so both pieces read clearly.`;
   }
+  // V5.1 — with an OUTFIT LOCK active, the bottoms and shoes come from the locked
+  // outfit image, never from a "neutral trousers" default. (Full-body / set scopes
+  // above already define every piece, so only the hero-top / hero-bottom cases need it.)
+  if(meta.outfitLocked){
+    if(isBottomGarment(meta)){
+      return `The ${meta.category} is the HERO garment, worn on the LOWER body. The TOP and the FOOTWEAR are fixed by the LOCKED OUTFIT reference — wear the exact same top and shoes shown there, not a neutral substitute. CRITICAL: the hero ${meta.category} is the ONLY lower-body garment — do NOT add, layer, or show any additional trousers, pants, jeans, leggings or shorts. Show the model's hands, full legs and footwear.`;
+    }
+    return `Show the model's hands, waist, full legs and footwear — the whole figure, not a waist-up crop. The BOTTOMS (trousers / jeans / skirt) and the FOOTWEAR are fixed by the LOCKED OUTFIT reference — the model wears the EXACT same bottoms and shoes shown there, identical in type, colour, wash, fit, length and detail; do NOT substitute neutral trousers, different shoes or any other piece.`;
+  }
   if(isBottomGarment(meta)){
     return `The ${meta.category} is the HERO garment, worn on the LOWER body. Style it with a simple, well-fitted, neutral TOP (a plain tee or fine knit) so all attention stays on the ${meta.category}, plus appropriate footwear. CRITICAL: the hero ${meta.category} is the ONLY lower-body garment — do NOT add, layer, or show any additional trousers, pants, jeans, leggings or shorts under, over, or beneath it. Show the model's hands.`;
   }
   return `Show the model's hands, waist, full legs and footwear — the whole figure, not a waist-up crop. The model wears ${youth?'simple, age-appropriate neutral bottoms':'neutral, professional trousers'} and appropriate footwear that complement the ${meta.category}.`;
+}
+// V5.1 — shoot-constant note for a locked Top / Bottom reference. Appended to the
+// reference clause so Gemini treats the locked piece as the SAME physical garment
+// in every render of the shoot (not "a similar one").
+function pieceLockClause(meta){
+  const parts=[];
+  if(meta.topLocked && meta.hasTopRef) parts.push('the TOP shown in the attached top reference is LOCKED for this shoot — it is the identical physical garment (same colour, fabric, knit/weave, fit, length, closure and details) in every render; never substitute, restyle or recolour it');
+  if(meta.bottomLocked && meta.hasBottomRef) parts.push('the BOTTOM shown in the attached bottom reference is LOCKED for this shoot — it is the identical physical pair (same colour, wash, fabric, rise, leg shape, length, hem and details) in every render; never substitute, restyle or recolour it, and never replace it with neutral or generic trousers');
+  return parts.length ? ` SHOOT CONSTANT (LOCKED PIECE): ${parts.join('; ')}.` : '';
 }
 // Authoritative reference clause. Describes the attached reference image(s) in
 // the SAME order callGemini attaches them (full first, then top, then bottom) so
@@ -1636,11 +1738,12 @@ function referenceClause(meta){
   const topFirst = `The FIRST attached reference image shows the EXACT TOP garment to depict — reproduce its garment TYPE, neckline/collar, sleeve length, closure (pullover vs buttoned placket), body length, hem, construction, seams, stripe/pattern, drape and color precisely. Do NOT turn it into a different garment type or add a collar, buttons, plackets, pockets or sleeves the reference does not have.`;
   const bottomFirst = `The FIRST attached reference image shows the EXACT BOTTOM garment to depict — reproduce its garment TYPE (trouser, jean, short, skirt, etc.), rise, waistband, leg/hem shape, length, construction, seams, pattern, drape and color precisely. Do NOT turn it into a different garment type or add a second layer of bottoms.`;
   const bottomSecond = bottomFirst.replace('The FIRST','The SECOND');
+  const PIECE_LOCK = pieceLockClause(meta);   // V5.1
   if(scope==='full') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${fullFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${IGNORE_PERSON}`;
   if(scope==='outfit') return `REFERENCE LOOK (AUTHORITATIVE FOR GARMENTS — HIGHEST PRIORITY): ${outfitFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE.${IGNORE_PERSON}`;
-  if(scope==='top') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${topFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${IGNORE_PERSON}`;
-  if(scope==='bottom') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${bottomFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${IGNORE_PERSON}`;
-  return `REFERENCE GARMENTS (AUTHORITATIVE FOR GARMENTS — HIGHEST PRIORITY): TWO reference images are attached showing a coordinated top-and-bottom SET. ${topFirst} ${bottomSecond} Reproduce BOTH garments as the same physical pieces; do not merge them into one garment, swap their types, or substitute either piece. If a reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE.${IGNORE_PERSON}`;
+  if(scope==='top') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${topFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${PIECE_LOCK}${IGNORE_PERSON}`;
+  if(scope==='bottom') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${bottomFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${PIECE_LOCK}${IGNORE_PERSON}`;
+  return `REFERENCE GARMENTS (AUTHORITATIVE FOR GARMENTS — HIGHEST PRIORITY): TWO reference images are attached showing a coordinated top-and-bottom SET. ${topFirst} ${bottomSecond} Reproduce BOTH garments as the same physical pieces; do not merge them into one garment, swap their types, or substitute either piece. If a reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE.${PIECE_LOCK}${IGNORE_PERSON}`;
 }
 // ---------- GHOST-MANNEQUIN SUBJECT (adapts to top / bottom / set / full / outfit) ----------
 function ghostMannequinStyle(scope, meta){
@@ -1714,6 +1817,10 @@ function headerSubject(model){
 // V4.9 — On-Model: force a single model and forbid the garment reference from
 // being composited into the scene as a second, floating or ghost-mannequin body
 // (the "phantom torso" artifact).
+// V5.1 — head / body proportion rule for every On-Model & Move prompt (the
+// "oversized head" fix). Stated numerically so an identity plate at a different
+// scale can't drag its head size into the new shot.
+const PROPORTION_RULE = "ANATOMICAL PROPORTIONS (MANDATORY — CHECK BEFORE FINISHING): render the model with true-to-life adult human proportions exactly as a real fashion photograph would — the head is about 1/7.5 to 1/8 of the total standing height (a small, natural head on a full-length body), the neck is a natural length, the shoulders are about 2 to 2.5 head-widths wide, and the torso, arms, hands, legs and feet are all in correct scale to one another. The head must NEVER look enlarged, inflated, swollen, 'bobblehead', doll-like or out of scale with the neck, shoulders and torso, and never shrunken on a large body. If a locked-model identity image is attached, take ONLY the facial features from it and RE-SCALE them to this body's natural head size — never paste the face at the reference image's own head size or crop scale. Natural lens perspective (no wide-angle distortion of the head or limbs).";
 const SINGLE_SUBJECT_RULE = "ONE MODEL ONLY — NO DUPLICATE OR FLOATING GARMENT: render EXACTLY ONE human model, alone in the frame, actually wearing the hero garment on their body. The garment appears ONLY as worn by that single model. Do NOT render the garment a second time as a separate, standalone, floating, hovering, laid-out, folded, hanging or ghost-mannequin copy; NO disembodied, headless or extra torso, body, bust or mannequin; no second person, twin, clone or reflection. Any attached garment reference guides the WORN garment only and must NEVER appear in the scene as its own object.";
 function buildPrompt(meta){
   const isRender = meta.mode==='render';
@@ -1748,6 +1855,7 @@ function buildPrompt(meta){
     poseClause(meta),
     framingClause(meta),
     "NO TAGS OR ARTIFACTS: remove price tags, barcode tags, sizing tags and brand labels from the garment.",
+    PROPORTION_RULE,
     "PHOTOREALISM: high-end catalog quality, true-to-life proportions, no extra limbs or distortions.",
   ];
   const refLine = referenceClause(meta);
@@ -1888,6 +1996,10 @@ async function generate(){
     hasShoeRef: !!(S.refShoe && (S.mode==='model'||S.mode==='move')),
     hasRef: !!(S.refTop||S.refBottom||S.refFull),
     bgLocked: !!(S.lockedBackground && (S.mode==='model'||S.mode==='move')),
+    // V5.1 — lock flags that shape the styling / reference clauses
+    outfitLocked: !!(S.lockedGarment && S.lockedGarment.kind==='outfit' && (S.mode==='model'||S.mode==='move')),
+    topLocked: !!S.lockedTop,
+    bottomLocked: !!S.lockedBottom,
     motion: document.getElementById('moveMotion').value,
     frames: parseInt(document.getElementById('moveFrames').value,10)||5,
     engine: S.moveEngine,
@@ -2035,6 +2147,8 @@ function showResult(render){
                : rb ? '<span class="tag dim">BOTTOM REF</span>'
                : rt ? '<span class="tag dim">TOP REF</span>' : '';
   const shoeTag = render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '';
+  // V5.1 — which locks shaped this render
+  const lockTag = [render.meta.outfitLocked?'OUTFIT LOCK':'', render.meta.topLocked?'TOP LOCK':'', render.meta.bottomLocked?'BOTTOM LOCK':''].filter(Boolean).map(t=>`<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">${t}</span>`).join('');
   const sizeTag = isVideo
     ? `<span class="tag dim">1080p ${veoAspect(render.meta.spec)} MP4</span>`
     : mode==='move'
@@ -2047,6 +2161,7 @@ function showResult(render){
       <span class="tag dim">${esc(render.meta.fabric)}</span>
       ${refTag}
       ${shoeTag}
+      ${lockTag}
       ${angleTag}
       ${sizeTag}
       ${modeTag}
@@ -2061,7 +2176,7 @@ function showResult(render){
 // garment + model stay identical while the motion is real video.
 // =====================================================================
 function veoAspect(spec){ return (spec && spec.width < spec.height) ? '9:16' : '16:9'; }
-const MODEL_LOCK_CLAUSE = `MODEL IDENTITY LOCK: One attached reference image is provided ONLY to fix the model's IDENTITY — reproduce this same individual precisely: identical face, bone structure, skin tone, hair colour and hairstyle, age and body type, so it reads as unmistakably the same person in every shot. Take NOTHING ELSE from this reference: IGNORE and DO NOT reuse its background, scene, location, lighting, pose, camera angle, crop or framing. In particular, if this reference is cropped (waist-up, half-body, close-up), that crop must NOT carry over — the new shot is framed ONLY by the FRAMING rule (full body head to toe unless the art direction says otherwise). The background, scene and lighting are set by the background / art-direction instructions above and MUST follow them, never this reference. Only the person's identity carries over — garment, pose, camera angle, framing, background and scene are all set by the instructions above.`;
+const MODEL_LOCK_CLAUSE = `MODEL IDENTITY LOCK: One attached reference image is provided ONLY to fix the model's IDENTITY — reproduce this same individual precisely: identical face, bone structure, skin tone, hair colour and hairstyle, age and body type, so it reads as unmistakably the same person in every shot. Take NOTHING ELSE from this reference: IGNORE and DO NOT reuse its background, scene, location, lighting, pose, camera angle, crop or framing. In particular, if this reference is cropped (waist-up, half-body, close-up), that crop must NOT carry over — the new shot is framed ONLY by the FRAMING rule (full body head to toe unless the art direction says otherwise). The background, scene and lighting are set by the background / art-direction instructions above and MUST follow them, never this reference. Only the person's identity carries over — garment, pose, camera angle, framing, background and scene are all set by the instructions above. SCALE (CRITICAL): this reference may show the person at a different size, distance or crop than the new shot — reproduce the FACE and features, then RE-SCALE them to a natural head size for the full-length body in this shot (head about 1/7.5–1/8 of standing height). NEVER carry over the reference's head size, head-to-body ratio or crop scale; an enlarged or oversized head is a failure.`;
 // V4.2 — the model-identity lock, hardened with an explicit SEX lock so a locked
 // model's sex can't be overridden by the (often male) person in a garment product
 // photo. Appends a sex-specific line to MODEL_LOCK_CLAUSE based on the chosen Sex.
@@ -2085,6 +2200,15 @@ const BACKGROUND_LOCK_CLAUSE = `BACKGROUND / SCENE LOCK: One attached reference 
 function backgroundLockRefs(){ return S.lockedBackground ? [S.lockedBackground.image] : []; }
 function isCutoutMeta(meta){ return !!(meta && meta.mode!=='render' && meta.spec && meta.spec.bg==='transparent' && meta.spec.format!=='jpeg'); }
 const GARMENT_LOCK_CLAUSE = `GARMENT LOCK: One attached reference image shows the EXACT garment to depict. Replicate this same physical product precisely — identical color/colorway, fabric, knit/weave, pattern, panel construction, seams, trims, buttons and proportions — even when shown from a different camera angle. Ignore any person, mannequin or background in that reference; copy only the garment. This must be the same item across every shot.`;
+// V5.1 — OUTFIT lock (a garment lock taken from an On-Model / Move render): the
+// WHOLE worn look is held — hero garment, bottoms AND footwear — so a photoshoot
+// of one outfit in different poses / angles / scenes never swaps the pants or shoes.
+function outfitLockClause(meta){
+  const shoeNote = (meta && meta.hasShoeRef)
+    ? ' (EXCEPTION: a separate FOOTWEAR REFERENCE image is attached — wear THOSE shoes instead of the ones in this outfit image.)'
+    : '';
+  return `OUTFIT LOCK (ENTIRE WORN LOOK — SHOOT CONSTANT): One attached reference image shows the EXACT complete outfit the model must wear in this shot: the hero garment, AND the bottoms (trousers / jeans / skirt / shorts), AND the footwear, plus any visible layering pieces, belt or accessories. Reproduce EVERY one of these as the same physical items — identical type, colour/colorway, wash, fabric, knit/weave, pattern, fit, rise, length, hem, construction, trims and details — even from a different camera angle or pose. Do NOT swap, recolour, restyle, simplify or omit ANY piece: in particular the bottoms and the shoes must be the SAME ones seen in this image, never "neutral" or generic substitutes.${shoeNote} Take ONLY the clothing from this reference: ignore its person, face, pose, camera angle, crop, framing, lighting and background — those are set by the instructions above. This is one continuous photoshoot of a single outfit; every render must read as the same clothes on the same person.`;
+}
 // V4.4 — footwear reference. The model wears the EXACT shoes shown; copy only the footwear.
 const FOOTWEAR_REF_CLAUSE = `FOOTWEAR REFERENCE: One attached reference image shows the EXACT shoes / footwear the model must wear. Put these specific shoes on the model's feet — reproduce their type, silhouette, colour, material, sole and detailing faithfully. IGNORE any person, garment, mannequin or background in that image; copy ONLY the footwear, and do NOT substitute different shoes.`;
 // V4.3 — positional image manifest + single priority ladder. Enumerates every
@@ -2094,7 +2218,7 @@ const FOOTWEAR_REF_CLAUSE = `FOOTWEAR REFERENCE: One attached reference image sh
 // model or the scene. The ladder replaces the scattered "HIGHEST PRIORITY" claims.
 const PRIORITY_LADDER = `INSTRUCTION PRIORITY — when any instructions or attached images conflict, the HIGHER rule always wins:
 1. MODEL SEX & IDENTITY: the person (sex, face, build, hair, skin) is set ONLY by the MODEL SEX instruction and the LOCKED MODEL IDENTITY image when present — NEVER by whoever is pictured wearing a garment.
-2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT / LOCKED GARMENT images; the shoes come from the FOOTWEAR REFERENCE image when one is attached.
+2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT (a LOCKED TOP / LOCKED BOTTOM is a shoot constant — the identical piece every render) and LOCKED GARMENT / LOCKED OUTFIT images; a LOCKED OUTFIT also fixes the bottoms and the shoes; the shoes come from the FOOTWEAR REFERENCE image when one is attached. Locked pieces are NEVER replaced by neutral or generic substitutes.
 3. BACKGROUND / SCENE: from the LOCKED BACKGROUND image, or otherwise the backdrop spec.
 4. Camera angle, framing and art-direction notes.`;
 function buildImageManifest(meta){
@@ -2102,9 +2226,11 @@ function buildImageManifest(meta){
   const add=(role)=>{ n++; lines.push(`IMAGE ${n}: ${role}`); };
   const usesModel = (meta.mode==='model'||meta.mode==='move');
   if(S.refFull)   add('SOURCE GARMENT REFERENCE (full-body / one-piece) — copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
-  if(S.refTop)    add('SOURCE GARMENT REFERENCE (top) — copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
-  if(S.refBottom) add('SOURCE GARMENT REFERENCE (bottom) — copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
-  if(S.lockedGarment) add('LOCKED GARMENT — the exact physical garment to reproduce across shots; copy ONLY the garment, ignore any person or background in it.');
+  if(S.refTop)    add((S.lockedTop?'LOCKED TOP (SHOOT CONSTANT) — the identical physical top worn in every render of this shoot; ':'SOURCE GARMENT REFERENCE (top) — ')+'copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
+  if(S.refBottom) add((S.lockedBottom?'LOCKED BOTTOM (SHOOT CONSTANT) — the identical physical bottom / trousers worn in every render of this shoot, never swapped for neutral pants; ':'SOURCE GARMENT REFERENCE (bottom) — ')+'copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
+  if(S.lockedGarment) add((S.lockedGarment.kind==='outfit' && usesModel)
+    ? 'LOCKED OUTFIT — the complete worn look to reproduce across shots: hero garment + bottoms + footwear (+ any layering); copy ONLY the clothing, exactly as shown, and ignore the person, pose, crop and background in it.'
+    : 'LOCKED GARMENT — the exact physical garment to reproduce across shots; copy ONLY the garment, ignore any person or background in it.');
   if(S.lockedModel && usesModel) add('LOCKED MODEL IDENTITY — the exact person to reproduce (face, build, hair, skin, sex); copy ONLY the identity, and IGNORE its garment, pose, background and lighting.');
   if(S.lockedBackground && usesModel && !isCutoutMeta(meta)) add('LOCKED BACKGROUND — an EMPTY scene plate (no person); reproduce ONLY the setting. Never take any person, pose or clothing from this image.');
   if(S.refShoe && usesModel) add('FOOTWEAR REFERENCE — the exact shoes the model must wear; copy ONLY the footwear, ignore any person, garment or background shown in it.');
@@ -2114,7 +2240,7 @@ function buildImageManifest(meta){
 // Combined extra reference images + prompt clause for the locked garment/model.
 function lockExtras(meta){
   const imgs=[]; let clause='';
-  if(S.lockedGarment){ imgs.push(S.lockedGarment.image); clause += '\n\n'+GARMENT_LOCK_CLAUSE; }
+  if(S.lockedGarment){ imgs.push(S.lockedGarment.image); clause += '\n\n'+((S.lockedGarment.kind==='outfit' && (meta.mode==='model'||meta.mode==='move')) ? outfitLockClause(meta) : GARMENT_LOCK_CLAUSE); }   // V5.1 — outfit vs single garment
   if(S.lockedModel && (meta.mode==='model'||meta.mode==='move')){ imgs.push(S.lockedModel.image); clause += '\n\n'+modelLockClause(meta.model); }
   if(S.lockedBackground && (meta.mode==='model'||meta.mode==='move') && !isCutoutMeta(meta)){ imgs.push(S.lockedBackground.image); clause += '\n\n'+BACKGROUND_LOCK_CLAUSE; }
   if(S.refShoe && (meta.mode==='model'||meta.mode==='move')){ imgs.push(S.refShoe); clause += '\n\n'+FOOTWEAR_REF_CLAUSE; }
@@ -2132,7 +2258,9 @@ function renderLockBar(){
   const cutout=(S.mode==='model' && S.spec.bg==='transparent' && S.spec.format!=='jpeg');
   const locks=[];
   if(S.lockedModel) locks.push(['Model', S.lockedModel.label, 'unlockModel', usesModel?'':'ignored in Ghost Mannequin']);
-  if(S.lockedGarment) locks.push(['Garment', S.lockedGarment.label, 'unlockGarment', '']);
+  if(S.lockedTop) locks.push(['Top', S.lockedTop.label, 'unlockTop', '']);            // V5.1
+  if(S.lockedBottom) locks.push(['Bottom', S.lockedBottom.label, 'unlockBottom', '']); // V5.1
+  if(S.lockedGarment) locks.push([ (S.lockedGarment.kind==='outfit') ? 'Outfit' : 'Garment', S.lockedGarment.label, 'unlockGarment', '']);
   if(S.lockedBackground) locks.push(['Background', S.lockedBackground.label, 'unlockBackground', !usesModel?'ignored in Ghost Mannequin':cutout?'ignored — Output Size is Transparent':'']);
   if(!locks.length){ el.className='lock-bar'; el.innerHTML='<span class="lb-none">No locks active — renders use the fields below.</span>'; return; }
   const live=locks.filter(l=>!l[3]).length;
@@ -2142,8 +2270,10 @@ function renderLockBar(){
     <button class="lb-clear" onclick="clearAllLocks()">Clear all locks</button>`;
 }
 function clearAllLocks(){
-  S.lockedModel=null; S.lockedGarment=null; S.lockedBackground=null;
-  ['rd_locked_model','rd_locked_model_label','rd_locked_model_meta','rd_locked_garment','rd_locked_garment_label','rd_locked_background','rd_locked_background_label','rd_locked_background_clean'].forEach(k=>localStorage.removeItem(k));
+  S.lockedModel=null; S.lockedGarment=null; S.lockedBackground=null; S.lockedTop=null; S.lockedBottom=null;
+  ['rd_locked_model','rd_locked_model_label','rd_locked_model_meta','rd_locked_garment','rd_locked_garment_label','rd_locked_garment_kind','rd_locked_background','rd_locked_background_label','rd_locked_background_clean','rd_locked_top','rd_locked_top_label','rd_locked_bottom','rd_locked_bottom_label'].forEach(k=>localStorage.removeItem(k));
+  if(S.refTop) showRefPreview('top'); if(S.refBottom) showRefPreview('bottom');   // V5.1 — drop the lock pills (pieces stay loaded)
+  updateRefModeNote();
   renderModelLock(); renderGarmentLock(); renderBackgroundLock(); renderTray();
   toast('All locks cleared');
 }
@@ -2214,18 +2344,20 @@ function renderGarmentLock(){
   const el=document.getElementById('garmentLockPanel');
   if(el){
   if(S.lockedGarment){
-    el.innerHTML=`<label class="sub-label">Locked Garment</label>
+    const outfit = S.lockedGarment.kind==='outfit';   // V5.1
+    el.innerHTML=`<label class="sub-label">${outfit?'Locked Outfit':'Locked Garment'}</label>
       <div class="lock-row">
-        <img src="${S.lockedGarment.image}" class="lock-thumb" alt="Locked garment"/>
-        <div class="lock-info"><div class="lock-on">● Garment locked</div><div class="lock-sub">${esc(S.lockedGarment.label)} — reused as a reference for new angles &amp; modes.</div></div>
+        <img src="${S.lockedGarment.image}" class="lock-thumb" alt="Locked ${outfit?'outfit':'garment'}"/>
+        <div class="lock-info"><div class="lock-on">● ${outfit?'Outfit locked · top + bottoms + shoes':'Garment locked'}</div><div class="lock-sub">${esc(S.lockedGarment.label)} — ${outfit?'the whole worn look (hero garment, pants and footwear) is held identical in every On-Model &amp; Move shot; only pose, angle and scene change.':'reused as a reference for new angles &amp; modes.'}</div></div>
         <button class="mini-pill" onclick="unlockGarment()">Unlock</button>
       </div>`;
   }else{
     const can = !!S.current;
-    el.innerHTML=`<label class="sub-label">Garment Lock</label>
+    const onModel = can && (S.current.meta.mode==='model'||S.current.meta.mode==='move');
+    el.innerHTML=`<label class="sub-label">Garment / Outfit Lock</label>
       <div class="lock-row empty">
-        <div class="lock-sub">Lock a garment to keep the same physical piece consistent across alternate angles and modes. Unlock before rendering a different style.</div>
-        <button class="mini-pill" ${can?'':'disabled'} onclick="lockCurrentGarment()">${can?'Lock current render':'Generate a render first'}</button>
+        <div class="lock-sub">Lock a render to keep the same physical piece across angles, poses and modes. From an <b>On-Model</b> or <b>Move</b> render this locks the <b>whole outfit</b> — top, pants and shoes — for a full photoshoot; from a ghost-mannequin render it locks that garment only. Unlock before rendering a different style.</div>
+        <button class="mini-pill" ${can?'':'disabled'} onclick="lockCurrentGarment()">${can?(onModel?'Lock current outfit':'Lock current garment'):'Generate a render first'}</button>
       </div>`;
   }
   }
@@ -2237,20 +2369,23 @@ async function lockGarmentFrom(r){
   const src = (r.kind==='video' && r.poster) ? r.poster : r.image;
   try{
     const small = await downscaleDataURL(src, 1024, 0.95);   // V4.3 — higher-fidelity garment plate
-    S.lockedGarment = { image:small, label:r.styleName||'Garment' };
+    // V5.1 — an On-Model / Move render locks the WHOLE worn outfit (top + bottoms + shoes).
+    const kind = (r.meta && (r.meta.mode==='model'||r.meta.mode==='move')) ? 'outfit' : 'garment';
+    S.lockedGarment = { image:small, label:r.styleName||(kind==='outfit'?'Outfit':'Garment'), kind };
     persistGarmentLock();
-    renderGarmentLock(); renderTray();
-    toast('Garment locked — new renders will match this piece');
+    renderGarmentLock(); updateRefModeNote(); renderTray();
+    toast(kind==='outfit' ? 'Outfit locked — top, pants and shoes stay identical in every render' : 'Garment locked — new renders will match this piece');
   }catch(e){ toast('Could not lock garment','err'); }
 }
 function unlockGarment(){
+  const wasOutfit = S.lockedGarment && S.lockedGarment.kind==='outfit';
   S.lockedGarment=null;
-  localStorage.removeItem('rd_locked_garment'); localStorage.removeItem('rd_locked_garment_label');
-  renderGarmentLock(); renderTray();
-  toast('Garment unlocked');
+  localStorage.removeItem('rd_locked_garment'); localStorage.removeItem('rd_locked_garment_label'); localStorage.removeItem('rd_locked_garment_kind');
+  renderGarmentLock(); updateRefModeNote(); renderTray();
+  toast(wasOutfit ? 'Outfit unlocked' : 'Garment unlocked');
 }
 function persistGarmentLock(){
-  try{ localStorage.setItem('rd_locked_garment', S.lockedGarment.image); localStorage.setItem('rd_locked_garment_label', S.lockedGarment.label||''); }
+  try{ localStorage.setItem('rd_locked_garment', S.lockedGarment.image); localStorage.setItem('rd_locked_garment_label', S.lockedGarment.label||''); localStorage.setItem('rd_locked_garment_kind', S.lockedGarment.kind||'garment'); }
   catch(e){ toast('Garment locked for this session (too large to save offline)','err'); }
 }
 function renderBackgroundLock(){
@@ -2328,6 +2463,7 @@ ${poseClause(meta)}
 ${complementClause(meta)}${youthClause(meta.model)}
 ${refClause}
 ${SINGLE_SUBJECT_RULE}
+${PROPORTION_RULE}
 ${dir}
 ${framingClause(meta)}
 Leave extra space around the body (this still will be animated into a motion clip, so leave room to move). Sharp focus on the garment, true-to-life proportions, no extra limbs, no on-image text, watermarks or logos. 3:4 portrait.`;
@@ -2918,14 +3054,15 @@ function captureSettings(){
            mGender:v('mGender'), mAge:v('mAge'), mEthnicity:v('mEthnicity'), mSkin:v('mSkin'), mHair:v('mHair') },
     targetColor:S.targetColor||null,
     refs:{ top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe },
-    locks:{ model:S.lockedModel, garment:S.lockedGarment, background:S.lockedBackground },
+    locks:{ model:S.lockedModel, garment:S.lockedGarment, background:S.lockedBackground, top:S.lockedTop, bottom:S.lockedBottom },   // V5.1 — top/bottom piece locks ride with the group
   };
 }
 function writeLocksToStorage(){
   const rm=k=>localStorage.removeItem(k);
   if(S.lockedModel) persistLock(); else ['rd_locked_model','rd_locked_model_label','rd_locked_model_meta'].forEach(rm);
-  if(S.lockedGarment) persistGarmentLock(); else ['rd_locked_garment','rd_locked_garment_label'].forEach(rm);
+  if(S.lockedGarment) persistGarmentLock(); else ['rd_locked_garment','rd_locked_garment_label','rd_locked_garment_kind'].forEach(rm);
   if(S.lockedBackground) persistBackgroundLock(); else ['rd_locked_background','rd_locked_background_label','rd_locked_background_clean'].forEach(rm);
+  persistPieceLocks();   // V5.1
 }
 function applySettings(snap){
   if(!snap) return;
@@ -2945,11 +3082,17 @@ function applySettings(snap){
     buildBackdropSwatches(); refreshSpecUI();
     for(const id in f){ const el=document.getElementById(id); if(el && f[id]!=null) el.value=f[id]; }
     S.targetColor=snap.targetColor||null; refreshTargetColorUI();
-    const r=snap.refs||{};
-    ['top','bottom','full','shoe'].forEach(w=>{ if(r[w]){ setRefVal(w,r[w]); showRefPreview(w); } else clearRef(w); });
-    updateRefModeNote();
+    // V5.1 — locks first (a locked Top / Bottom seeds its slot and must not be cleared below)
     const l=snap.locks||{};
     S.lockedModel=l.model||null; S.lockedGarment=l.garment||null; S.lockedBackground=l.background||null;
+    S.lockedTop=l.top||null; S.lockedBottom=l.bottom||null;
+    if(S.lockedGarment && !S.lockedGarment.kind) S.lockedGarment.kind='garment';
+    const r=snap.refs||{};
+    ['top','bottom','full','shoe'].forEach(w=>{
+      const img = r[w] || (w==='top' && S.lockedTop ? S.lockedTop.image : w==='bottom' && S.lockedBottom ? S.lockedBottom.image : null);
+      if(img){ setRefVal(w,img); showRefPreview(w); } else { setRefVal(w,null); clearRef(w); }
+    });
+    updateRefModeNote();
     writeLocksToStorage();
     renderModelLock(); renderGarmentLock(); renderBackgroundLock();
   }finally{ S._applyingShoot=false; }
@@ -3090,7 +3233,7 @@ function renderTray(){
           ${(r.meta.mode==='model'||r.meta.mode==='move')?`<button class="mini-btn" title="Lock this model" onclick="event.stopPropagation();lockModelById('${r.id}')"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>`:''}
           ${((r.meta.mode==='model'||r.meta.mode==='move')&&!r.transparent)?`<button class="mini-btn" title="Lock this background" onclick="event.stopPropagation();lockBackgroundById('${r.id}')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>`:''}
           ${r.kind!=='video'?`<button class="mini-btn" title="Recolour / colourways" onclick="event.stopPropagation();openRecolor('${r.id}')"><svg viewBox="0 0 24 24"><path d="M12 2.6S5.5 9.8 5.5 14a6.5 6.5 0 0 0 13 0c0-4.2-6.5-11.4-6.5-11.4z"/></svg></button>`:''}
-          <button class="mini-btn" title="Lock this garment" onclick="event.stopPropagation();lockGarmentById('${r.id}')"><svg viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></button>
+          <button class="mini-btn" title="${(r.meta.mode==='model'||r.meta.mode==='move')?'Lock this outfit (top + pants + shoes)':'Lock this garment'}" onclick="event.stopPropagation();lockGarmentById('${r.id}')"><svg viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></button>
         </div>
       </div>
     </div>`).join('');
