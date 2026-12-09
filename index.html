@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V5.5</title>
+<title>RD STYLE AI STUDIO — V5.6</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -394,7 +394,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.5</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.6</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -521,6 +521,17 @@ select.select option{background:#0d0d0d}
           </div>
           </div>
         </div>
+        <div style="margin-top:14px" id="footwearBlock">
+          <label class="sub-label">Footwear Reference <span style="opacity:0.5">(optional — controls the shoes)</span></label>
+          <div id="refSlotShoe" class="ref-slot">
+            <button class="upload-zone compact" onclick="document.getElementById('refFileShoe').click()">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Add Footwear</span>
+            </button>
+            <input type="file" id="refFileShoe" accept="image/*" class="hidden" onchange="handleRef(event,'shoe')"/>
+          </div>
+          <div class="note-box" id="shoeNote" style="margin-top:10px">Upload a shoe / footwear reference (a catalogue shot or flat) and the model wears <b>those exact shoes</b>. Applies to On-Model &amp; Move only.</div>
+        </div>
         <div class="note-box" id="refModeNote"></div>
         <div id="garmentLockPanel" style="margin-top:14px"></div>
       </section>
@@ -586,17 +597,6 @@ select.select option{background:#0d0d0d}
           <label class="sub-label">Model Pose <span style="opacity:0.5">(base pose — Art Direction can override)</span></label>
           <select class="select" id="poseSel" onchange="setPose(this.value)"></select>
           <div class="note-box" id="poseNote" style="margin-top:10px">A dynamic fashion-pose bank to fall back on as a base. The model strikes this pose unless your <b>Art Direction</b> describes a different one. Pick <b>Relaxed natural stance</b> for clean catalog shots, or a dynamic pose for editorial energy.</div>
-        </div>
-        <div style="margin-top:16px">
-          <label class="sub-label">Footwear Reference <span style="opacity:0.5">(optional — controls the shoes)</span></label>
-          <div id="refSlotShoe" class="ref-slot">
-            <button class="upload-zone compact" onclick="document.getElementById('refFileShoe').click()">
-              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span>Add Footwear</span>
-            </button>
-            <input type="file" id="refFileShoe" accept="image/*" class="hidden" onchange="handleRef(event,'shoe')"/>
-          </div>
-          <div class="note-box" id="shoeNote" style="margin-top:10px">Upload a shoe / footwear reference (a catalogue shot or flat) and the model wears <b>those exact shoes</b>. Applies to On-Model &amp; Move only.</div>
         </div>
         <div id="backdropBlock" style="margin-top:16px">
           <label class="sub-label">Photoshoot Backdrop Color</label>
@@ -1108,6 +1108,11 @@ select.select option{background:#0d0d0d}
 //     the ladder, and the On-Model style line no longer hard-codes a "natural,
 //     relaxed pose" that fought the Pose bank.
 // =====================================================================
+// V5.6 — FOOTWEAR REFERENCE MOVED UP: the Footwear Reference slot now sits in
+// Source Reference with the Top / Bottom / Full-Body / Outfit Layer slots (above
+// the Garment / Outfit Lock panel) instead of inside Model Configuration. Still
+// On-Model / Move only — hidden in Ghost Mannequin mode, as before.
+// =====================================================================
 // V5.5 — PRINT-GRADE RESOLUTION + HI-RES EXPORT / ENHANCE.
 // (1) 4K MASTERS: every still is now generated at the 4K native tier (Settings →
 //     "Always render at 4K", default on) and the NATIVE output is kept as a
@@ -1551,6 +1556,7 @@ function setMode(m){
   });
   const usesModel = (m==='model'||m==='move');
   document.getElementById('modelConfig').classList.toggle('hidden',!usesModel);
+  const fwBlock=document.getElementById('footwearBlock'); if(fwBlock) fwBlock.classList.toggle('hidden',!usesModel);   // V5.6 — footwear sits with the clothing refs; On-Model / Move only
   const bdBlock=document.getElementById('backdropBlock'); if(bdBlock) bdBlock.classList.toggle('hidden', m!=='model');
   if(usesModel){ renderModelLock(); renderBackgroundLock(); }
   else if(!S._initing) renderLockBar();   // V5.0 — flag Model/Background locks as dormant in Ghost Mannequin
