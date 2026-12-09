@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V5.2</title>
+<title>RD STYLE AI STUDIO — V5.3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -99,6 +99,9 @@ select.select option{background:#0d0d0d}
 .upload-zone.compact svg{width:17px;height:17px}
 .upload-zone.compact span{font-size:9px;letter-spacing:0.1em}
 .ref-preview.small{aspect-ratio:1/1}
+/* V5.3 — Outfit Layers (undershirt / jacket-layer / accessory) */
+.layer-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.layer-grid .sub-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ref-preview{position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);aspect-ratio:16/10}
 .ref-preview img{width:100%;height:100%;object-fit:cover}
 .ref-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:var(--danger);display:flex;align-items:center;justify-content:center;transition:transform .15s}
@@ -350,7 +353,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.2</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.3</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -440,6 +443,41 @@ select.select option{background:#0d0d0d}
               <span>Add Full-Body</span>
             </button>
             <input type="file" id="refFileFull" accept="image/*" class="hidden" onchange="handleRef(event,'full')"/>
+          </div>
+        </div>
+        <div style="margin-top:14px" id="layerBlock">
+          <label class="sub-label">Outfit Layers <span style="opacity:0.5">(optional — styled with the hero piece)</span></label>
+          <div class="layer-grid ref-grid">
+          <div class="ref-col">
+            <label class="sub-label">Undershirt</label>
+            <div id="refSlotUnder" class="ref-slot">
+              <button class="upload-zone compact" onclick="document.getElementById('refFileUnder').click()">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Undershirt</span>
+              </button>
+              <input type="file" id="refFileUnder" accept="image/*" class="hidden" onchange="handleRef(event,'under')"/>
+            </div>
+          </div>
+          <div class="ref-col">
+            <label class="sub-label">Jacket / Layer</label>
+            <div id="refSlotLayer" class="ref-slot">
+              <button class="upload-zone compact" onclick="document.getElementById('refFileLayer').click()">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Layer</span>
+              </button>
+              <input type="file" id="refFileLayer" accept="image/*" class="hidden" onchange="handleRef(event,'layer')"/>
+            </div>
+          </div>
+          <div class="ref-col">
+            <label class="sub-label">Accessory</label>
+            <div id="refSlotAcc" class="ref-slot">
+              <button class="upload-zone compact" onclick="document.getElementById('refFileAcc').click()">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Accessory</span>
+              </button>
+              <input type="file" id="refFileAcc" accept="image/*" class="hidden" onchange="handleRef(event,'acc')"/>
+            </div>
+          </div>
           </div>
         </div>
         <div class="note-box" id="refModeNote"></div>
@@ -937,6 +975,16 @@ select.select option{background:#0d0d0d}
 //     the ladder, and the On-Model style line no longer hard-codes a "natural,
 //     relaxed pose" that fought the Pose bank.
 // =====================================================================
+// V5.3 — OUTFIT LAYERS: three optional reference slots under Source Reference —
+// Undershirt (base layer under the hero top), Jacket / Layer (outer piece worn
+// over, open by default so the hero stays visible) and Accessory (e.g. scarf).
+// All are RD products, reproduced exactly. Attached after the main refs
+// (full, top, bottom, under, layer, acc), enumerated in the image manifest, named
+// in the priority ladder, described by layersClause() in still / Move / Veo
+// prompts and the Claude rewrite, shown as a '+ LAYERS' tag, and carried by
+// shoot groups. Layers never auto-fill the style fields and don't count toward
+// the 1-reference minimum (a hero Top / Bottom / Full-Body is still required).
+// =====================================================================
 // V5.2 — FABRIC OPTIONS: added Sherpa and Nylon to the Fabric Texture datalist.
 // =====================================================================
 // V5.1 — OUTFIT LOCK, TOP / BOTTOM LOCKS, HEAD-PROPORTION FIX.
@@ -1054,9 +1102,15 @@ const REF_SLOTS = {
   bottom: { slot:'refSlotBottom', input:'refFileBottom', label:'Bottom' },
   full:   { slot:'refSlotFull',   input:'refFileFull',   label:'Full-Body' },
   shoe:   { slot:'refSlotShoe',   input:'refFileShoe',   label:'Footwear' },
+  // V5.3 — outfit layers styled with the hero piece (all RD products — reproduced exactly)
+  under:  { slot:'refSlotUnder',  input:'refFileUnder',  label:'Undershirt' },
+  layer:  { slot:'refSlotLayer',  input:'refFileLayer',  label:'Jacket / Layer' },
+  acc:    { slot:'refSlotAcc',    input:'refFileAcc',    label:'Accessory' },
 };
-function refVal(which){ return which==='bottom' ? S.refBottom : which==='full' ? S.refFull : which==='shoe' ? S.refShoe : S.refTop; }
-function setRefVal(which,v){ if(which==='bottom') S.refBottom=v; else if(which==='full') S.refFull=v; else if(which==='shoe') S.refShoe=v; else S.refTop=v; }
+const LAYER_SLOTS=['under','layer','acc'];
+function isMainRefSlot(which){ return which==='top'||which==='bottom'||which==='full'; }
+function refVal(which){ return which==='bottom' ? S.refBottom : which==='full' ? S.refFull : which==='shoe' ? S.refShoe : which==='under' ? S.refUnder : which==='layer' ? S.refLayer : which==='acc' ? S.refAcc : S.refTop; }
+function setRefVal(which,v){ if(which==='bottom') S.refBottom=v; else if(which==='full') S.refFull=v; else if(which==='shoe') S.refShoe=v; else if(which==='under') S.refUnder=v; else if(which==='layer') S.refLayer=v; else if(which==='acc') S.refAcc=v; else S.refTop=v; }
 const S = {
   apiKey:'', anthropicKey:'', showTimer:true,
   mode:'render', category:'', fit:'', angle:'front', ageGroup:'', pose:'natural',
@@ -1064,6 +1118,7 @@ const S = {
   targetColor:null,          // target garment colour hex (per-garment, not persisted)
   moveEngine:'veo',
   refTop:null, refBottom:null, refFull:null, refShoe:null,   // garment references (any combination) + footwear reference (on-model/move)
+  refUnder:null, refLayer:null, refAcc:null,                 // V5.3 — outfit layers: undershirt, jacket / layering piece, accessory (scarf etc.)
   lockedModel:null,        // { image, label, model } — reused as identity reference
   lockedGarment:null,      // { image, label, kind:'garment'|'outfit' } — V5.1: 'outfit' holds top + bottoms + shoes
   lockedTop:null,          // V5.1 — { image, label } locked Top reference (shoot constant)
@@ -1374,9 +1429,9 @@ function handleRef(e, which){ processRefFile(e.target.files?.[0], which); }
 function processRefFile(file, which){
   if(!file) return;
   if(!/^image\//.test(file.type||'')){ toast('Please use an image file','err'); return; }
-  if(which!=='shoe') autofillFromFilename(file.name);
+  if(isMainRefSlot(which)) autofillFromFilename(file.name);   // V5.3 — layers / footwear never overwrite the style fields
   const reader = new FileReader();
-  reader.onloadend = ()=>{ setRefVal(which, reader.result); showRefPreview(which); updateRefModeNote(); if(which!=='shoe') clearMark('refGrid'); scheduleShootSave(); };
+  reader.onloadend = ()=>{ setRefVal(which, reader.result); showRefPreview(which); updateRefModeNote(); if(isMainRefSlot(which)) clearMark('refGrid'); scheduleShootSave(); };
   reader.onerror = ()=>toast('Could not read that image','err');
   reader.readAsDataURL(file);
 }
@@ -1401,6 +1456,8 @@ function updateRefModeNote(){
   if(lt&&lb) msg+=' <b>Top &amp; Bottom are LOCKED</b> — both pieces are shoot constants and stay in every render until unlocked.';
   else if(lb) msg+=' <b>Bottom is LOCKED</b> — the same bottom is worn in every render; swap the Top per style.';
   else if(lt) msg+=' <b>Top is LOCKED</b> — the same top is worn in every render; swap the Bottom per style.';
+  const lay=layerNames({ hasUnderRef:!!S.refUnder, hasLayerRef:!!S.refLayer, hasAccRef:!!S.refAcc });   // V5.3
+  if(lay.length) msg+=` <b>Outfit layers:</b> ${lay.join(' + ')} — styled with the hero piece and reproduced exactly.`;
   if(S.lockedGarment && S.lockedGarment.kind==='outfit') msg+=' <b>Outfit locked</b> — top, bottoms and shoes from the locked render are held in every On-Model / Move shot.';
   el.innerHTML=msg;
 }
@@ -1408,7 +1465,7 @@ function updateRefModeNote(){
 // existing preview). Handlers live on the persistent .ref-slot wrappers, not
 // the button that gets swapped out by showRefPreview()/clearRef().
 function initRefDnD(){
-  ['top','bottom','full','shoe'].forEach(which=>{
+  ['top','bottom','full','shoe',...LAYER_SLOTS].forEach(which=>{
     const cfg=REF_SLOTS[which];
     const slot=document.getElementById(cfg.slot); if(!slot) return;
     ['dragenter','dragover'].forEach(ev=>slot.addEventListener(ev,e=>{
@@ -1712,7 +1769,7 @@ function complementClause(meta){
     return `Show the model's hands, waist, full legs and footwear — the whole figure, not a waist-up crop. The BOTTOMS (trousers / jeans / skirt) and the FOOTWEAR are fixed by the LOCKED OUTFIT reference — the model wears the EXACT same bottoms and shoes shown there, identical in type, colour, wash, fit, length and detail; do NOT substitute neutral trousers, different shoes or any other piece.`;
   }
   if(isBottomGarment(meta)){
-    return `The ${meta.category} is the HERO garment, worn on the LOWER body. Style it with a simple, well-fitted, neutral TOP (a plain tee or fine knit) so all attention stays on the ${meta.category}, plus appropriate footwear. CRITICAL: the hero ${meta.category} is the ONLY lower-body garment — do NOT add, layer, or show any additional trousers, pants, jeans, leggings or shorts under, over, or beneath it. Show the model's hands.`;
+    return `The ${meta.category} is the HERO garment, worn on the LOWER body. Style it with ${meta.hasUnderRef?'the referenced UNDERSHIRT as the top':'a simple, well-fitted, neutral TOP (a plain tee or fine knit)'} so all attention stays on the ${meta.category}, plus appropriate footwear. CRITICAL: the hero ${meta.category} is the ONLY lower-body garment — do NOT add, layer, or show any additional trousers, pants, jeans, leggings or shorts under, over, or beneath it. Show the model's hands.`;
   }
   return `Show the model's hands, waist, full legs and footwear — the whole figure, not a waist-up crop. The model wears ${youth?'simple, age-appropriate neutral bottoms':'neutral, professional trousers'} and appropriate footwear that complement the ${meta.category}.`;
 }
@@ -1724,6 +1781,39 @@ function pieceLockClause(meta){
   if(meta.topLocked && meta.hasTopRef) parts.push('the TOP shown in the attached top reference is LOCKED for this shoot — it is the identical physical garment (same colour, fabric, knit/weave, fit, length, closure and details) in every render; never substitute, restyle or recolour it');
   if(meta.bottomLocked && meta.hasBottomRef) parts.push('the BOTTOM shown in the attached bottom reference is LOCKED for this shoot — it is the identical physical pair (same colour, wash, fabric, rise, leg shape, length, hem and details) in every render; never substitute, restyle or recolour it, and never replace it with neutral or generic trousers');
   return parts.length ? ` SHOOT CONSTANT (LOCKED PIECE): ${parts.join('; ')}.` : '';
+}
+// V5.3 — OUTFIT LAYERS. Optional undershirt / jacket-layering piece / accessory
+// references styled WITH the hero piece. All are RD products, so each is
+// reproduced exactly (never a generic substitute). Attached after the source
+// garment refs (full, top, bottom, undershirt, layer, accessory) — see callGemini.
+function layerNames(meta){
+  const n=[];
+  if(meta.hasUnderRef) n.push('Undershirt');
+  if(meta.hasLayerRef) n.push('Jacket / Layer');
+  if(meta.hasAccRef) n.push('Accessory');
+  return n;
+}
+function hasLayers(meta){ return !!(meta && (meta.hasUnderRef||meta.hasLayerRef||meta.hasAccRef)); }
+function layersClause(meta){
+  if(!hasLayers(meta)) return '';
+  const ghost = meta.mode==='render';
+  const scope = refScope(meta) || categoryScope(meta);
+  const parts=[];
+  if(meta.hasUnderRef){
+    parts.push(scope==='bottom' && !meta.hasTopRef
+      ? `UNDERSHIRT (attached reference): this is the TOP worn with the hero bottom — reproduce its exact type, neckline, sleeve length, colour, fabric and details.`
+      : `UNDERSHIRT / BASE LAYER (attached reference): worn UNDER the hero top${meta.hasLayerRef?' and the jacket':''} as the innermost layer, showing naturally at the neckline, placket or front opening, cuffs and/or hem. Reproduce its exact type (tee, henley, turtleneck, tank, etc.), neckline, colour, fabric and details. It must NOT replace, cover or be merged into the hero top.`);
+  }
+  if(meta.hasLayerRef){
+    parts.push(`JACKET / LAYERING PIECE (attached reference): worn OVER the hero ${(scope==='bottom'&&!meta.hasTopRef)?'outfit':'top'}${meta.hasUnderRef?' and undershirt':''} as the OUTER layer. Reproduce its exact type (jacket, overshirt, cardigan, blazer, vest, coat), colour, fabric, collar/lapel, closure, pockets, length and details. Unless the art direction says otherwise, wear it OPEN / unfastened so the hero garment underneath stays clearly visible — the hero garment remains the focal point.`);
+  }
+  if(meta.hasAccRef){
+    parts.push(`ACCESSORY (attached reference — e.g. a scarf): reproduce this exact accessory — type, colour, pattern, knit/weave, texture, fringe/edges and proportions — and style it the way it is naturally worn (a scarf draped, looped or wrapped around the neck). It must not hide the hero garment's key construction details.`);
+  }
+  const ghostNote = ghost
+    ? ` GHOST-MANNEQUIN LAYERING: show every piece together on the SAME single invisible form, layered exactly as worn (base layer innermost, hero piece, outer layer, accessory on top) — still 100% invisible form, no visible mannequin parts.`
+    : '';
+  return `OUTFIT LAYERS (REQUESTED — RD PRODUCTS, REPRODUCE EXACTLY): ${parts.join(' ')} These layer references are explicitly requested additions — they OVERRIDE any instruction above to add only footwear / minimal accessories or not to add other pieces. Copy ONLY the item from each layer reference: ignore any person, body, face, pose, mannequin or background shown in it, and never render a layer as a separate floating or laid-out object.${ghostNote}`;
 }
 // Authoritative reference clause. Describes the attached reference image(s) in
 // the SAME order callGemini attaches them (full first, then top, then bottom) so
@@ -1861,7 +1951,7 @@ function buildPrompt(meta){
     PROPORTION_RULE,
     "PHOTOREALISM: high-end catalog quality, true-to-life proportions, no extra limbs or distortions.",
   ];
-  const refLine = referenceClause(meta);
+  const refLine = referenceClause(meta) + (hasLayers(meta) ? '\n'+layersClause(meta) : '');   // V5.3
   const colorStr = [meta.colorName, meta.colorCode].filter(Boolean).join(' / ');
   const fabricStr = meta.fabricContent ? `${meta.fabric} — ${meta.fabricContent}` : meta.fabric;
   const colorAccuracy = colorAccuracyLine(meta, colorStr);
@@ -1877,8 +1967,8 @@ TEXTURE FIDELITY: render the weave/surface of ${meta.fabric} faithfully. COLOR A
 }
 // Optional: rewrite art direction into a tighter prompt via Claude
 async function buildClaudePrompt(localPrompt, meta){
-  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Be specific about fabric texture and the named colorway.`;
-  const user = `Garment: ${meta.category}; Fabric: ${meta.fabric}${meta.fabricContent?' ('+meta.fabricContent+')':''}; Fit: ${meta.fit}; Mode: ${meta.mode==='render'?'ghost mannequin transparent product shot':'on-model editorial'}; Style: ${meta.styleName}; Colorway: ${[meta.colorName,meta.colorCode].filter(Boolean).join(' / ')||'(as named)'}; Art direction: ${meta.notes||'(none)'}\n\nBase prompt to tighten:\n${localPrompt}`;
+  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
+  const user = `Garment: ${meta.category}; Fabric: ${meta.fabric}${meta.fabricContent?' ('+meta.fabricContent+')':''}; Fit: ${meta.fit}; Mode: ${meta.mode==='render'?'ghost mannequin transparent product shot':'on-model editorial'}; Style: ${meta.styleName}; Colorway: ${[meta.colorName,meta.colorCode].filter(Boolean).join(' / ')||'(as named)'}; Art direction: ${meta.notes||'(none)'}${hasLayers(meta)?`; Outfit layers (reference images attached, reproduce exactly): ${layerNames(meta).join(', ')}`:''}\n\nBase prompt to tighten:\n${localPrompt}`;
   const resp = await fetch('https://api.anthropic.com/v1/messages',{
     method:'POST',
     headers:{'Content-Type':'application/json','x-api-key':S.anthropicKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
@@ -1897,7 +1987,8 @@ async function callGemini(prompt, meta, attempt=0, extraImages=[], dropAR=false,
   const parts = [{ text: prompt }];
   // Attach the full-body reference first (when present), then the top, then the
   // bottom, so the prompt's "FIRST … / SECOND …" wording lines up with the order.
-  (refsOverride || [S.refFull, S.refTop, S.refBottom]).forEach(ref=>{
+  // V5.3 — outfit layers follow the main refs (undershirt, layer, accessory) — same order as buildImageManifest.
+  (refsOverride || [S.refFull, S.refTop, S.refBottom, S.refUnder, S.refLayer, S.refAcc]).forEach(ref=>{
     if(!ref) return;
     const mime = ref.match(/^data:(image\/[^;]+)/)?.[1] || 'image/png';
     parts.push({ inline_data:{ data:ref.split(',')[1], mime_type:mime } });
@@ -1997,6 +2088,9 @@ async function generate(){
     hasBottomRef: !!S.refBottom,
     hasFullRef: !!S.refFull,
     hasShoeRef: !!(S.refShoe && (S.mode==='model'||S.mode==='move')),
+    hasUnderRef: !!S.refUnder,   // V5.3 — outfit layers
+    hasLayerRef: !!S.refLayer,
+    hasAccRef: !!S.refAcc,
     hasRef: !!(S.refTop||S.refBottom||S.refFull),
     bgLocked: !!(S.lockedBackground && (S.mode==='model'||S.mode==='move')),
     // V5.1 — lock flags that shape the styling / reference clauses
@@ -2150,6 +2244,7 @@ function showResult(render){
                : rb ? '<span class="tag dim">BOTTOM REF</span>'
                : rt ? '<span class="tag dim">TOP REF</span>' : '';
   const shoeTag = render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '';
+  const layerTag = hasLayers(render.meta) ? `<span class="tag dim">+ ${esc(layerNames(render.meta).join(' · ').toUpperCase())}</span>` : '';   // V5.3
   // V5.1 — which locks shaped this render
   const lockTag = [render.meta.outfitLocked?'OUTFIT LOCK':'', render.meta.topLocked?'TOP LOCK':'', render.meta.bottomLocked?'BOTTOM LOCK':''].filter(Boolean).map(t=>`<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">${t}</span>`).join('');
   const sizeTag = isVideo
@@ -2164,6 +2259,7 @@ function showResult(render){
       <span class="tag dim">${esc(render.meta.fabric)}</span>
       ${refTag}
       ${shoeTag}
+      ${layerTag}
       ${lockTag}
       ${angleTag}
       ${sizeTag}
@@ -2221,7 +2317,7 @@ const FOOTWEAR_REF_CLAUSE = `FOOTWEAR REFERENCE: One attached reference image sh
 // model or the scene. The ladder replaces the scattered "HIGHEST PRIORITY" claims.
 const PRIORITY_LADDER = `INSTRUCTION PRIORITY — when any instructions or attached images conflict, the HIGHER rule always wins:
 1. MODEL SEX & IDENTITY: the person (sex, face, build, hair, skin) is set ONLY by the MODEL SEX instruction and the LOCKED MODEL IDENTITY image when present — NEVER by whoever is pictured wearing a garment.
-2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT (a LOCKED TOP / LOCKED BOTTOM is a shoot constant — the identical piece every render) and LOCKED GARMENT / LOCKED OUTFIT images; a LOCKED OUTFIT also fixes the bottoms and the shoes; the shoes come from the FOOTWEAR REFERENCE image when one is attached. Locked pieces are NEVER replaced by neutral or generic substitutes.
+2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT (a LOCKED TOP / LOCKED BOTTOM is a shoot constant — the identical piece every render) and LOCKED GARMENT / LOCKED OUTFIT images; a LOCKED OUTFIT also fixes the bottoms and the shoes; the shoes come from the FOOTWEAR REFERENCE image when one is attached; OUTFIT LAYER images (undershirt, jacket / layer, accessory) fix those pieces exactly. Locked pieces are NEVER replaced by neutral or generic substitutes.
 3. BACKGROUND / SCENE: from the LOCKED BACKGROUND image, or otherwise the backdrop spec.
 4. Camera angle, framing and art-direction notes.`;
 function buildImageManifest(meta){
@@ -2231,6 +2327,10 @@ function buildImageManifest(meta){
   if(S.refFull)   add('SOURCE GARMENT REFERENCE (full-body / one-piece) — copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
   if(S.refTop)    add((S.lockedTop?'LOCKED TOP (SHOOT CONSTANT) — the identical physical top worn in every render of this shoot; ':'SOURCE GARMENT REFERENCE (top) — ')+'copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
   if(S.refBottom) add((S.lockedBottom?'LOCKED BOTTOM (SHOOT CONSTANT) — the identical physical bottom / trousers worn in every render of this shoot, never swapped for neutral pants; ':'SOURCE GARMENT REFERENCE (bottom) — ')+'copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
+  // V5.3 — outfit layers (attached right after the main refs, in this order)
+  if(S.refUnder) add('OUTFIT LAYER — UNDERSHIRT / BASE LAYER — the exact undershirt worn as the innermost layer under the hero top; copy the GARMENT only, ignore any person, body or background in it; never show it as a separate floating object.');
+  if(S.refLayer) add('OUTFIT LAYER — JACKET / LAYERING PIECE — the exact outer layer worn over the outfit; copy the GARMENT only, ignore any person, body or background in it; never show it as a separate floating object.');
+  if(S.refAcc)   add('OUTFIT LAYER — ACCESSORY (e.g. scarf) — the exact accessory to style on the look; copy ONLY the accessory, ignore any person, body or background in it; never show it as a separate floating object.');
   if(S.lockedGarment) add((S.lockedGarment.kind==='outfit' && usesModel)
     ? 'LOCKED OUTFIT — the complete worn look to reproduce across shots: hero garment + bottoms + footwear (+ any layering); copy ONLY the clothing, exactly as shown, and ignore the person, pose, crop and background in it.'
     : 'LOCKED GARMENT — the exact physical garment to reproduce across shots; copy ONLY the garment, ignore any person or background in it.');
@@ -2464,7 +2564,7 @@ ${sexClause(meta.model)}
 ${angleClause(meta.angle)}
 ${poseClause(meta)}
 ${complementClause(meta)}${youthClause(meta.model)}
-${refClause}
+${refClause}${hasLayers(meta)?'\n'+layersClause(meta):''}
 ${SINGLE_SUBJECT_RULE}
 ${PROPORTION_RULE}
 ${dir}
@@ -2473,7 +2573,7 @@ Leave extra space around the body (this still will be animated into a motion cli
 }
 function buildVeoPrompt(meta){
   const dir = meta.notes ? ` ADDITIONAL DIRECTION (governs scene, styling and action where it differs from the above): ${meta.notes}.` : '';
-  return `Animate this exact photograph into a short, photorealistic fashion clip. Keep the SAME model (same face, hair, body) wearing the SAME ${meta.category} — "${meta.styleName}" — with the identical color, fabric and fit. Do not restyle, recolor or swap the garment. Primary motion: ${meta.motion}.${dir} Produce smooth, natural, true-to-life movement with a correct walking gait and weight shift; understated and cinematic. Keep framing stable. No morphing, no warping limbs, no extra people entering frame, no on-screen text, captions, watermarks or logos.`;
+  return `Animate this exact photograph into a short, photorealistic fashion clip. Keep the SAME model (same face, hair, body) wearing the SAME ${meta.category} — "${meta.styleName}" — with the identical color, fabric and fit. Do not restyle, recolor or swap the garment.${hasLayers(meta)?` Keep the same ${layerNames(meta).join(' / ').toLowerCase()} layering exactly as shown.`:''} Primary motion: ${meta.motion}.${dir} Produce smooth, natural, true-to-life movement with a correct walking gait and weight shift; understated and cinematic. Keep framing stable. No morphing, no warping limbs, no extra people entering frame, no on-screen text, captions, watermarks or logos.`;
 }
 async function generateMoveVeo(meta){
   // 1) Lifestyle on-model still to animate (honors art direction + locked model)
@@ -3056,7 +3156,7 @@ function captureSettings(){
            moveMotion:v('moveMotion'), moveFrames:v('moveFrames'),
            mGender:v('mGender'), mAge:v('mAge'), mEthnicity:v('mEthnicity'), mSkin:v('mSkin'), mHair:v('mHair') },
     targetColor:S.targetColor||null,
-    refs:{ top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe },
+    refs:{ top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe, under:S.refUnder, layer:S.refLayer, acc:S.refAcc },   // V5.3 — layers ride with the group
     locks:{ model:S.lockedModel, garment:S.lockedGarment, background:S.lockedBackground, top:S.lockedTop, bottom:S.lockedBottom },   // V5.1 — top/bottom piece locks ride with the group
   };
 }
@@ -3091,7 +3191,7 @@ function applySettings(snap){
     S.lockedTop=l.top||null; S.lockedBottom=l.bottom||null;
     if(S.lockedGarment && !S.lockedGarment.kind) S.lockedGarment.kind='garment';
     const r=snap.refs||{};
-    ['top','bottom','full','shoe'].forEach(w=>{
+    ['top','bottom','full','shoe',...LAYER_SLOTS].forEach(w=>{
       const img = r[w] || (w==='top' && S.lockedTop ? S.lockedTop.image : w==='bottom' && S.lockedBottom ? S.lockedBottom.image : null);
       if(img){ setRefVal(w,img); showRefPreview(w); } else { setRefVal(w,null); clearRef(w); }
     });
