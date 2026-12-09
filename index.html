@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V5.3</title>
+<title>RD STYLE AI STUDIO — V5.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -99,6 +99,47 @@ select.select option{background:#0d0d0d}
 .upload-zone.compact svg{width:17px;height:17px}
 .upload-zone.compact span{font-size:9px;letter-spacing:0.1em}
 .ref-preview.small{aspect-ratio:1/1}
+/* V5.4 — Multi-angle pills + batch board */
+.pill.multi.active{background:rgba(124,255,155,0.16);border-color:rgba(124,255,155,0.55);color:#fff}
+.pill.multi.active::before{content:"✓ ";color:#7CFF9B}
+.angle-tools{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.angle-tools .linkbtn{font-family:var(--font-mono);font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#fff;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
+.hold-check{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);cursor:pointer;margin-left:auto}
+.hold-check input{accent-color:#7CFF9B}
+.batch-board{position:absolute;right:18px;bottom:18px;width:300px;max-height:60%;z-index:20;background:rgba(10,10,10,0.92);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.5)}
+.batch-board.hidden{display:none}
+.bb-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.bb-title{font-family:var(--font-mono);font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:#fff;flex:1}
+.bb-title b{color:#7CFF9B}
+.bb-bar{height:3px;background:rgba(255,255,255,0.08)}
+.bb-bar i{display:block;height:100%;background:#7CFF9B;transition:width .3s}
+.bb-list{overflow:auto;padding:8px}
+.bb-item{display:flex;align-items:center;gap:10px;padding:6px 6px;border-radius:10px}
+.bb-item+.bb-item{margin-top:2px}
+.bb-item.running{background:rgba(255,255,255,0.06)}
+.bb-item.error{background:rgba(239,68,68,0.12)}
+.bb-thumb{width:30px;height:40px;border-radius:6px;background:var(--fill);border:1px solid var(--line);object-fit:cover;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.bb-thumb.spin{border-color:rgba(255,255,255,0.4);border-top-color:#7CFF9B;border-radius:50%;width:22px;height:22px;margin:9px 4px;animation:spin 1s linear infinite}
+.bb-nm{flex:1;min-width:0;font-size:11px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bb-nm small{display:block;font-family:var(--font-mono);font-size:8px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.bb-st{font-family:var(--font-mono);font-size:8px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);flex-shrink:0}
+.bb-st.ok{color:#7CFF9B}.bb-st.err{color:#ef4444}
+.bb-foot{padding:8px 12px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.bb-btn{background:rgba(255,255,255,0.08);border:1px solid var(--line);color:#fff;font-family:var(--font-mono);font-size:9px;letter-spacing:0.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;cursor:pointer}
+.bb-btn:hover{background:rgba(255,255,255,0.18)}
+.bb-btn.stop:hover{background:rgba(239,68,68,0.25)}
+.bj-row{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;cursor:pointer}
+.bj-row:hover{background:var(--fill)}
+.bj-row.invalid{opacity:0.55;cursor:not-allowed}
+.bj-row input{accent-color:#7CFF9B}
+.bj-thumb{width:34px;height:44px;border-radius:7px;object-fit:cover;border:1px solid var(--line);background:var(--fill);flex-shrink:0}
+.bj-info{flex:1;min-width:0}
+.bj-name{font-size:12px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bj-sub{font-family:var(--font-mono);font-size:8px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bj-sub.err{color:#ef4444}
+.bj-list{max-height:300px;overflow:auto;margin-bottom:12px}
+.batch-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.batch-opts select{width:100%}
 /* V5.3 — Outfit Layers (undershirt / jacket-layer / accessory) */
 .layer-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .layer-grid .sub-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -353,7 +394,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.3</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.5</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -532,9 +573,14 @@ select.select option{background:#0d0d0d}
           </div>
         </div>
         <div style="margin-top:16px">
-          <label class="sub-label">Camera Angle</label>
+          <label class="sub-label">Camera Angles <span style="opacity:0.5">(select one or more)</span></label>
           <div class="pill-row" id="angleGroup"></div>
-          <div class="note-box" id="angleNote" style="margin-top:10px">Choose the shot angle for this render. Generate one angle at a time — lock the model first to keep the same person across Front, Back and other angles.</div>
+          <div class="angle-tools">
+            <button class="linkbtn" onclick="setAllAngles(true)">All angles</button>
+            <button class="linkbtn" onclick="setAllAngles(false)">Front only</button>
+            <label class="hold-check" title="With no Model Lock, the first angle renders first and its model is held as the identity reference for the other angles"><input type="checkbox" id="holdModelCheck" onchange="toggleHoldModel(this.checked)"/>Hold model across angles</label>
+          </div>
+          <div class="note-box" id="angleNote" style="margin-top:10px"></div>
         </div>
         <div style="margin-top:16px">
           <label class="sub-label">Model Pose <span style="opacity:0.5">(base pose — Art Direction can override)</span></label>
@@ -670,7 +716,8 @@ select.select option{background:#0d0d0d}
             <input type="number" min="72" max="1200" step="1" id="specDpi" class="text-input" value="300" oninput="onDpiEdit()"/>
           </div>
         </div>
-        <div class="note-box" id="specNote">Exact size is enforced after generation. Output: <b id="specSummary">1200×1600 · Contain · PNG · 300 DPI</b>. The model is steered to the nearest supported ratio (<b id="specAR">3:4</b>). For On-Model shots, <b>Transparent</b> cuts the model out to alpha; any other setting uses the <b>Photoshoot Backdrop</b> color chosen in Model Configuration. <b>DPI</b> is print metadata — it sets the physical print size, not pixel count; raise Width/Height for more actual detail. Renders are generated at high native resolution (2K–4K) and scaled down to your exact size for maximum sharpness.</div>
+        <div class="note-box" id="specNote">Exact size is enforced after generation. Output: <b id="specSummary">1200×1600 · Contain · PNG · 300 DPI</b>. The model is steered to the nearest supported ratio (<b id="specAR">3:4</b>). For On-Model shots, <b>Transparent</b> cuts the model out to alpha; any other setting uses the <b>Photoshoot Backdrop</b> color chosen in Model Configuration. <b>DPI</b> is print metadata — it sets the physical print size, not pixel count; raise Width/Height for more actual detail. Renders are generated at 4K native resolution and scaled down to your exact size for maximum sharpness.</div>
+        <div class="note-box" id="specPrint" style="margin-top:8px"></div>
       </section>
       <button class="generate-btn" id="genBtn" onclick="generate()">
         <svg id="genIcon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -681,6 +728,13 @@ select.select option{background:#0d0d0d}
     <div class="stage-col">
       <div class="stage">
         <div class="glow tr"></div><div class="glow bl"></div>
+        <!-- V5.4 — batch progress board (multi-angle / multi-shoot runs) -->
+        <div class="batch-board hidden" id="batchBoard">
+          <div class="bb-head"><div class="bb-title" id="bbTitle">Batch</div><button class="bb-btn" onclick="toggleBatchBoard()" id="bbToggle">Hide</button></div>
+          <div class="bb-bar"><i id="bbBar" style="width:0%"></i></div>
+          <div class="bb-list" id="bbList"></div>
+          <div class="bb-foot" id="bbFoot"></div>
+        </div>
         <div class="stage-inner">
           <div class="info-bar hidden" id="infoBar"></div>
           <div class="canvas-frame">
@@ -702,6 +756,7 @@ select.select option{background:#0d0d0d}
               <div class="mag-ctl" id="magCtl"><button onclick="magZoom(-1)" title="Zoom out">−</button><span id="magLevel">3×</span><button onclick="magZoom(1)" title="Zoom in">+</button></div>
               <div class="stage-actions">
                 <button class="act-btn act-ghost act-mag" id="magBtn" onclick="toggleMagnifier()" title="Magnifying glass — inspect fabric &amp; detail (M)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>Magnify</button>
+                <button class="act-btn act-ghost" onclick="if(S.current)openHires(S.current.id)" title="Export at any size from the 4K master, or AI-enhance an older render"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>Hi-Res</button>
                 <button class="act-btn act-primary" onclick="downloadCurrent()"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
                 <button class="act-btn act-ghost" onclick="shareCurrent()"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Share</button>
               </div>
@@ -716,6 +771,7 @@ select.select option{background:#0d0d0d}
             <h2>Studio Gallery</h2>
             <select class="shoot-sel" id="shootSel" onchange="switchShoot(this.value)" title="Shoot group — each group keeps its own settings, references &amp; locks"></select>
             <button class="shoot-btn" onclick="newShoot()" title="New group from the current settings">+ New group</button>
+            <button class="shoot-btn" id="batchBtn" onclick="openBatchModal()" title="Render several groups in one run (each with its own settings, references, locks &amp; angles)" style="border-color:rgba(124,255,155,0.45);color:#7CFF9B">▶ Batch shoot</button>
             <button class="shoot-btn" id="shootRenameBtn" onclick="renameShoot()" title="Rename this group">Rename</button>
             <button class="shoot-btn del" id="shootDelBtn" onclick="deleteShoot()" title="Delete this group (renders stay in the catalog)">Delete</button>
           </div>
@@ -780,6 +836,22 @@ select.select option{background:#0d0d0d}
       <div id="claudeInactive" class="modal-info warn">Without this key, the built-in prompt builder is used — still works.</div>
     </div>
     <div class="modal-field">
+      <label class="modal-label">Parallel Renders <span style="color:#fff;font-size:8px">(Multi-angle &amp; Batch)</span></label>
+      <select class="text-input" id="parallelSel">
+        <option value="1">1 — one at a time (safest on quota)</option>
+        <option value="2">2 at once</option>
+        <option value="3">3 at once</option>
+        <option value="4">4 at once</option>
+      </select>
+      <p class="modal-note">How many renders run simultaneously in a multi-angle or batch run. Lower this if you hit 429 rate limits.</p>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Resolution <span style="color:#fff;font-size:8px">(Print)</span></label>
+      <label class="modal-check" style="margin-bottom:8px"><input type="checkbox" id="master4kCheck"/>Always render stills at 4K</label>
+      <label class="modal-check"><input type="checkbox" id="keepMasterCheck"/>Keep the native 4K master with each render</label>
+      <p class="modal-note">Masters (~3–6 MB each) live in this browser's local storage and let you re-export any render at print size later via <b>Hi-Res</b>. Turn off only if storage is tight.</p>
+    </div>
+    <div class="modal-field">
       <label class="modal-check"><input type="checkbox" id="showTimerCheck"/>Show rate-limit cooling timer</label>
     </div>
     <div class="modal-btns">
@@ -804,6 +876,67 @@ select.select option{background:#0d0d0d}
   </div>
 </div>
 <!-- RECOLOUR / COLOURWAYS MODAL -->
+<div class="modal-overlay hidden" id="hiresModal">
+  <div class="modal-box" style="max-width:560px">
+    <h2 class="modal-title">Hi-Res Export</h2>
+    <button class="modal-close" onclick="hideHires()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px">
+      <img id="hrBase" style="width:72px;height:96px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:var(--fill)"/>
+      <div style="flex:1;min-width:0">
+        <div id="hrName" style="font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+        <div id="hrSrc" class="modal-note" style="margin-top:4px"></div>
+        <div id="hrMaster" class="modal-info" style="margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Target</label>
+      <select class="text-input" id="hrPreset" onchange="hrApplyPreset(this.value)"></select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:10px">
+      <div><label class="sub-label">Width px</label><input type="number" class="text-input" id="hrW" min="64" max="8000" oninput="hrEdited()"/></div>
+      <div><label class="sub-label">Height px</label><input type="number" class="text-input" id="hrH" min="64" max="8000" oninput="hrEdited()"/></div>
+      <div><label class="sub-label">DPI</label><input type="number" class="text-input" id="hrDpi" min="72" max="1200" oninput="hrEdited()"/></div>
+      <div><label class="sub-label">Format</label><select class="text-input" id="hrFmt" onchange="hrEdited()"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <div><label class="sub-label">Fit</label><select class="text-input" id="hrFit" onchange="hrEdited()"><option value="contain">Contain (pad)</option><option value="cover">Cover (crop)</option></select></div>
+      <div><label class="sub-label">Background</label><select class="text-input" id="hrBg" onchange="hrEdited()"><option value="transparent">Transparent (PNG)</option><option value="white">White</option><option value="backdrop">Photoshoot backdrop colour</option></select></div>
+    </div>
+    <div class="modal-info warn" id="hrInfo"></div>
+    <div class="modal-btns">
+      <button class="btn-secondary" id="hrEnhanceBtn" onclick="hrEnhance()">Enhance to 4K (AI)</button>
+      <button class="btn-primary" id="hrExportBtn" onclick="hrExport()">Export from master</button>
+    </div>
+    <p class="modal-foot" id="hrProgress"></p>
+  </div>
+</div>
+<div class="modal-overlay hidden" id="batchModal">
+  <div class="modal-box" style="max-width:560px">
+    <h2 class="modal-title">Batch Shoot</h2>
+    <p class="modal-note" style="margin-bottom:14px">Pick the shoot groups to render in one run. Each group renders with its <b>own</b> settings, references, locks and selected angles — exactly as if you had switched to it and pressed Create.</p>
+    <button class="modal-close" onclick="hideBatchModal()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div style="display:flex;gap:10px;margin-bottom:8px">
+      <button class="shoot-btn" onclick="batchSelectAll(true)">Select all</button>
+      <button class="shoot-btn" onclick="batchSelectAll(false)">Clear</button>
+    </div>
+    <div class="bj-list" id="bjList"></div>
+    <div class="batch-opts">
+      <div><label class="modal-label">Angles</label>
+        <select class="text-input" id="bmAngles" onchange="refreshBatchSummary()">
+          <option value="saved">As saved in each group</option>
+          <option value="all">All 4 angles for every group</option>
+          <option value="front">Front only for every group</option>
+        </select></div>
+      <div><label class="modal-label">Parallel renders</label>
+        <select class="text-input" id="bmParallel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+    </div>
+    <div class="modal-info warn" id="bmSummary"></div>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="hideBatchModal()">Cancel</button>
+      <button class="btn-primary" id="bmRun" onclick="runBatchFromModal()">Run batch</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay hidden" id="recolorModal">
   <div class="modal-box" style="max-width:520px">
     <h2 class="modal-title">Recolour · Colourways</h2>
@@ -975,6 +1108,47 @@ select.select option{background:#0d0d0d}
 //     the ladder, and the On-Model style line no longer hard-codes a "natural,
 //     relaxed pose" that fought the Pose bank.
 // =====================================================================
+// V5.5 — PRINT-GRADE RESOLUTION + HI-RES EXPORT / ENHANCE.
+// (1) 4K MASTERS: every still is now generated at the 4K native tier (Settings →
+//     "Always render at 4K", default on) and the NATIVE output is kept as a
+//     MASTER in its own IndexedDB store ('masters', keyed by render id; JPEG
+//     q0.95, ~3–6 MB) before it is cut out / sized down to the customer spec.
+//     The catalog record only carries masterW/masterH, so memory stays light.
+// (2) HI-RES EXPORT (stage / tray / catalog "Hi-Res" button): re-export any
+//     render from its master at ANY size, format and DPI without re-generating —
+//     transparency and backdrop fill are re-applied exactly as at generation.
+//     Shows the physical print size and warns when a target exceeds the master.
+// (3) ENHANCE (AI upscale) for OLDER renders (pre-V5.5, no master) or when a
+//     bigger master is wanted: Gemini re-synthesises the image at 4K with a
+//     strict "reproduce exactly, add only detail" prompt; the result is saved as
+//     a NEW render (AI UPSCALED tag, parentId → original) with its own master,
+//     the original is never touched. QA against the original before use.
+// (4) PRINT SAFETY in Output Size: the note shows the print size at the chosen
+//     DPI and flags any target over 4096px (soft — canvas upscaling), plus a
+//     "Print · 3000×4000 PNG 300 DPI" preset. Colourways now take the base
+//     render's master as input and keep their own masters. Move frames still
+//     use the 2K/4K auto tier (speed).
+// V5.4 — TEAM EFFICIENCY: MULTI-ANGLE + MULTI-SHOOT BATCH.
+// (1) MULTI-ANGLE: the Camera Angle pills are toggles (S.angles). One Create press
+//     renders every selected angle; "All angles" / "Front only" shortcuts. With no
+//     Model Lock, the first angle renders FIRST and its result is held (run-scoped,
+//     never persisted) as the identity reference for the other angles — the same
+//     person across Front / 3/4 / Side / Back without locking ("Hold model across
+//     angles", on by default). Renders made this way carry a MODEL HELD tag.
+// (2) BATCH SHOOT: "▶ Batch shoot" in the Studio Gallery picks any set of shoot
+//     groups; each renders with its OWN saved settings, references, locks and
+//     angles (as saved, or forced to all-4 / front-only). Invalid groups (missing
+//     required fields) are flagged and skipped.
+// (3) PARALLEL RENDERS: a small worker pool (Settings → Parallel Renders, 1–4,
+//     default 2) runs items simultaneously; a batch board in the stage shows
+//     per-item status, a Stop button (queued items are skipped, in-flight ones
+//     finish) and a per-item retry on failure. 429s get an extra backoff retry.
+// (4) PIPELINE REFACTOR: the generation pipeline is snapshot-driven. meta now
+//     carries an `assets` context (refs + locks) — buildMetaFromSnap() builds it
+//     from a captureSettings() snapshot, and callGemini / buildImageManifest /
+//     lockExtras read assetsOf(meta) instead of global S, so jobs from different
+//     groups can run concurrently without touching the sidebar. `assets` is
+//     stripped before a render is stored (no reference bloat in IndexedDB).
 // V5.3 — OUTFIT LAYERS: three optional reference slots under Source Reference —
 // Undershirt (base layer under the hero top), Jacket / Layer (outer piece worn
 // over, open by default so the hero stays visible) and Accessory (e.g. scarf).
@@ -1089,6 +1263,8 @@ const VEO_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 // ---------------------------------------------------------------------
 const CUSTOMER_PRESETS = [
   { name:'Lookbook · 1200×1600 PNG (transparent)', width:1200, height:1600, fit:'contain', bg:'transparent', format:'png',  quality:0.92, dpi:300 },
+  { name:'Print · 3000×4000 PNG 300 DPI (10×13.3 in)', width:3000, height:4000, fit:'contain', bg:'transparent', format:'png',  quality:0.95, dpi:300 },   // V5.5
+  { name:'Print · 4096×5461 PNG 300 DPI (full 4K master)', width:4096, height:5461, fit:'contain', bg:'transparent', format:'png',  quality:0.95, dpi:300 },   // V5.5
   { name:'Marketplace · 2048×2048 JPEG (white)',   width:2048, height:2048, fit:'contain', bg:'white',       format:'jpeg', quality:0.90, dpi:300 },
   { name:'Social Vertical · 1080×1350 JPEG',       width:1080, height:1350, fit:'cover',   bg:'white',       format:'jpeg', quality:0.90, dpi:72  },
 ];
@@ -1113,7 +1289,9 @@ function refVal(which){ return which==='bottom' ? S.refBottom : which==='full' ?
 function setRefVal(which,v){ if(which==='bottom') S.refBottom=v; else if(which==='full') S.refFull=v; else if(which==='shoe') S.refShoe=v; else if(which==='under') S.refUnder=v; else if(which==='layer') S.refLayer=v; else if(which==='acc') S.refAcc=v; else S.refTop=v; }
 const S = {
   apiKey:'', anthropicKey:'', showTimer:true,
-  mode:'render', category:'', fit:'', angle:'front', ageGroup:'', pose:'natural',
+  mode:'render', category:'', fit:'', angle:'front', angles:['front'], ageGroup:'', pose:'natural',
+  holdModel:true, parallel:2, batch:null,   // V5.4 — multi-angle hold, worker-pool size, active batch run
+  master4k:true, keepMaster:true,            // V5.5 — always generate stills at 4K; keep the native master per render
   bgColor:'#FFFFFF', bgColorLabel:'White', naturalLight:false, gradient:false,
   targetColor:null,          // target garment colour hex (per-garment, not persisted)
   moveEngine:'veo',
@@ -1138,6 +1316,10 @@ function init(){
   S.apiKey = localStorage.getItem('rd_gemini_key') || '';
   S.anthropicKey = localStorage.getItem('rd_anthropic_key') || '';
   S.showTimer = localStorage.getItem('rd_show_timer') !== 'false';
+  S.holdModel = localStorage.getItem('rd_hold_model') !== 'false';                       // V5.4
+  S.parallel = clampInt(localStorage.getItem('rd_parallel'), 1, 4, 2);                    // V5.4
+  S.master4k = localStorage.getItem('rd_master_4k') !== 'false';                           // V5.5
+  S.keepMaster = localStorage.getItem('rd_keep_master') !== 'false';                       // V5.5
   const lm = localStorage.getItem('rd_locked_model');
   if(lm){ let mm=null; try{ mm=JSON.parse(localStorage.getItem('rd_locked_model_meta')||'null'); }catch(e){ mm=null; } S.lockedModel = { image:lm, label: localStorage.getItem('rd_locked_model_label')||'Model', model:mm }; }
   const lg = localStorage.getItem('rd_locked_garment');
@@ -1189,7 +1371,7 @@ function saveConfig(){
   scheduleShootSave();
   try{
     const cfg = {
-      spec:S.spec, mode:S.mode, category:S.category, fit:S.fit, angle:S.angle, ageGroup:S.ageGroup, pose:S.pose, moveEngine:S.moveEngine,
+      spec:S.spec, mode:S.mode, category:S.category, fit:S.fit, angle:S.angle, angles:S.angles, ageGroup:S.ageGroup, pose:S.pose, moveEngine:S.moveEngine,
       bgColor:S.bgColor, bgColorLabel:S.bgColorLabel, naturalLight:S.naturalLight, gradient:S.gradient,
       fabric:(document.getElementById('fabric')||{}).value,
       model:{
@@ -1212,6 +1394,8 @@ function loadConfig(){
   if(cfg.category) S.category=cfg.category;
   if(cfg.fit) S.fit=cfg.fit;
   if(cfg.angle) S.angle=cfg.angle;
+  S.angles = normAngles(Array.isArray(cfg.angles) ? cfg.angles : [S.angle]);   // V5.4
+  S.angle = S.angles[0];
   if(cfg.pose) S.pose=cfg.pose;
   if(cfg.ageGroup && AGE_OPTIONS[cfg.ageGroup]) S.ageGroup=cfg.ageGroup;
   if(cfg.bgColor) S.bgColor=cfg.bgColor;
@@ -1252,7 +1436,40 @@ function buildFitButtons(){
 function buildAngleButtons(){
   const el = document.getElementById('angleGroup'); if(!el) return;
   el.innerHTML = ANGLES.map(([id,label])=>`
-    <button class="pill ${id===S.angle?'active':''}" data-angle="${id}" onclick="setAngle('${id}')">${label}</button>`).join('');
+    <button class="pill multi ${S.angles.includes(id)?'active':''}" data-angle="${id}" onclick="toggleAngle('${id}')">${label}</button>`).join('');
+  const hc=document.getElementById('holdModelCheck'); if(hc) hc.checked=!!S.holdModel;
+  updateAngleNote(); refreshGenLabel();
+}
+// V5.4 — multi-angle helpers
+function normAngles(list){
+  const ids=ANGLES.map(a=>a[0]);
+  const out=ids.filter(id=>(list||[]).includes(id));
+  return out.length?out:['front'];
+}
+function toggleAngle(a){
+  if(S.angles.includes(a)){ if(S.angles.length>1) S.angles=S.angles.filter(x=>x!==a); }
+  else S.angles=normAngles([...S.angles,a]);
+  S.angle=S.angles[0];
+  buildAngleButtons(); saveConfig();
+}
+function setAllAngles(all){ S.angles = all ? ANGLES.map(a=>a[0]) : ['front']; S.angle=S.angles[0]; buildAngleButtons(); saveConfig(); }
+function toggleHoldModel(on){ S.holdModel=!!on; localStorage.setItem('rd_hold_model', S.holdModel?'true':'false'); updateAngleNote(); }
+function updateAngleNote(){
+  const el=document.getElementById('angleNote'); if(!el) return;
+  const n=S.angles.length;
+  if(n<=1){ el.innerHTML='One angle selected — tap more pills to render several angles in one press (<b>All angles</b> for the full set).'; return; }
+  const names=S.angles.map(angleLabel).join(' · ');
+  const hold = S.lockedModel ? 'The <b>locked model</b> is used for every angle.'
+             : (S.holdModel ? 'No model lock — the <b>first angle renders first</b> and its model is held as the identity reference for the others, so it stays the same person.'
+                            : 'No model lock and hold is off — each angle may render a <b>different person</b>. Lock a model or turn on hold.');
+  el.innerHTML=`<b>${n} angles</b> (${names}) render in one press, ${Math.min(S.parallel,n)} at a time. ${hold}`;
+}
+function refreshGenLabel(){
+  if(S.processing) return;
+  const el=document.getElementById('genLabel'); if(!el) return;
+  const move = S.mode==='move', n=S.angles.length;
+  if(S.mode==='render' || n<=1) el.textContent = move ? (S.moveEngine==='veo'?'Create Video Clip':'Create GIF Loop') : 'Create 3D Render';
+  else el.textContent = move ? `Create ${n} Clips (${n} angles)` : `Create ${n} Angles`;
 }
 function angleLabel(id){ const a=ANGLES.find(x=>x[0]===id); return a?a[1]:'Front'; }
 // ---------- MODEL AGE GROUP (Adult / Teen / Child) ----------
@@ -1337,6 +1554,7 @@ function setMode(m){
   const bdBlock=document.getElementById('backdropBlock'); if(bdBlock) bdBlock.classList.toggle('hidden', m!=='model');
   if(usesModel){ renderModelLock(); renderBackgroundLock(); }
   else if(!S._initing) renderLockBar();   // V5.0 — flag Model/Background locks as dormant in Ghost Mannequin
+  refreshGenLabel();   // V5.4
   // Leaving On-Model/Move clears any age-group required highlight.
   if(!usesModel) clearMark('ageGroupGroup');
   document.getElementById('moveConfig').classList.toggle('hidden',m!=='move');
@@ -1356,7 +1574,7 @@ function setMoveEngine(e){
 }
 function setCategory(c){ S.category=c; buildCategoryButtons(); clearMark('catGroup'); updateRefModeNote(); saveConfig(); }
 function setFit(f){ S.fit=f; buildFitButtons(); clearMark('fitGroup'); saveConfig(); }
-function setAngle(a){ S.angle=a; buildAngleButtons(); saveConfig(); }
+function setAngle(a){ S.angles=normAngles([a]); S.angle=S.angles[0]; buildAngleButtons(); saveConfig(); }   // single-select (used when loading a render / group)
 // V4.4 — Model Pose bank
 function buildPoseOptions(){
   const sel=document.getElementById('poseSel'); if(!sel) return;
@@ -1422,6 +1640,13 @@ function refreshSpecUI(){
   if(dEl && document.activeElement!==dEl) dEl.value=S.spec.dpi||300;
   document.getElementById('specAR').textContent=nearestAspectRatio(S.spec.width,S.spec.height);
   document.getElementById('specSummary').textContent=`${S.spec.width}×${S.spec.height} · ${S.spec.fit==='cover'?'Cover':'Contain'} · ${S.spec.format.toUpperCase()} · ${S.spec.dpi||300} DPI`;
+  const pn=document.getElementById('specPrint');   // V5.5 — print size + native-resolution warning
+  if(pn){
+    const long=Math.max(S.spec.width,S.spec.height);
+    const warn = long>4096 ? ` <span style="color:#fde68a">⚠ ${long}px exceeds the 4K native output (4096px) — the extra pixels are canvas-upscaled and will look soft. Keep the long edge ≤ 4096 for true detail.</span>`
+               : (!S.master4k ? ' <span style="color:#fde68a">⚠ "Always render at 4K" is off in Settings — masters may be 2K.</span>' : '');
+    pn.innerHTML = `Prints at <b>${printSize(S.spec.width,S.spec.height,S.spec.dpi||300)}</b> at ${S.spec.dpi||300} DPI.${S.keepMaster?' The native <b>4K master</b> is kept with every render — use <b>Hi-Res</b> on any render to export it larger later.':''}${warn}`;
+  }
   if(!S._initing) renderLockBar();   // V5.0 — Transparent toggles whether the Background lock is live
 }
 function handleRef(e, which){ processRefFile(e.target.files?.[0], which); }
@@ -1988,7 +2213,8 @@ async function callGemini(prompt, meta, attempt=0, extraImages=[], dropAR=false,
   // Attach the full-body reference first (when present), then the top, then the
   // bottom, so the prompt's "FIRST … / SECOND …" wording lines up with the order.
   // V5.3 — outfit layers follow the main refs (undershirt, layer, accessory) — same order as buildImageManifest.
-  (refsOverride || [S.refFull, S.refTop, S.refBottom, S.refUnder, S.refLayer, S.refAcc]).forEach(ref=>{
+  const A=assetsOf(meta);   // V5.4 — per-job asset context (refs + locks)
+  (refsOverride || [A.refFull, A.refTop, A.refBottom, A.refUnder, A.refLayer, A.refAcc]).forEach(ref=>{
     if(!ref) return;
     const mime = ref.match(/^data:(image\/[^;]+)/)?.[1] || 'image/png';
     parts.push({ inline_data:{ data:ref.split(',')[1], mime_type:mime } });
@@ -2004,7 +2230,7 @@ async function callGemini(prompt, meta, attempt=0, extraImages=[], dropAR=false,
   // imageSize ride together in imageConfig; the 400 fallback below drops the whole
   // imageConfig if an API revision rejects either field.
   if(!dropAR){
-    genCfg.imageConfig = { imageSize: pickImageSize(meta && meta.spec) };
+    genCfg.imageConfig = { imageSize: pickImageSize(meta) };
     if(meta.aspectRatio) genCfg.imageConfig.aspectRatio = meta.aspectRatio;
   }
   const delays = [2000,4000,8000];
@@ -2058,8 +2284,129 @@ function validateRun(){
 // GENERATE
 // =====================================================================
 const STEPS = ["Analyzing brief…","Interpreting style selection…","Building 3D form…","Rendering studio shot…","Refining textures & lighting…","Removing tags & labels…","Finishing up…"];
+// V5.4 — the pipeline is snapshot-driven. A "job" = one settings snapshot
+// (captureSettings() shape) + the angles to render. generate() wraps the
+// current sidebar as a single job; Batch Shoot builds one job per group.
+function assetsOf(meta){ return (meta && meta.assets) || S; }
+function assetsFromSnap(snap){
+  const r=(snap&&snap.refs)||{}, l=(snap&&snap.locks)||{};
+  return {
+    refTop: r.top || (l.top ? l.top.image : null), refBottom: r.bottom || (l.bottom ? l.bottom.image : null),
+    refFull: r.full||null, refShoe: r.shoe||null, refUnder: r.under||null, refLayer: r.layer||null, refAcc: r.acc||null,
+    lockedModel: l.model||null, lockedGarment: l.garment||null, lockedBackground: l.background||null,
+    lockedTop: l.top||null, lockedBottom: l.bottom||null,
+  };
+}
+function validateSnap(snap){
+  const c=(snap&&snap.cfg)||{}, f=(snap&&snap.form)||{}, A=assetsFromSnap(snap);
+  const usesModel=(c.mode==='model'||c.mode==='move');
+  const missing=[];
+  if(!(f.styleName||'').trim()) missing.push('Style Name');
+  if(!(A.refTop||A.refBottom||A.refFull)) missing.push('Source reference');
+  if(!c.category) missing.push('Garment Category');
+  if(!(f.fabric||'').trim()) missing.push('Fabric Texture');
+  if(!c.fit) missing.push('Fit Profile');
+  if(usesModel && !c.ageGroup) missing.push('Model Age Group');
+  return { ok:missing.length===0, missing };
+}
+function buildMetaFromSnap(snap, angle, assetsOverride){
+  const c=snap.cfg||{}, f=snap.form||{};
+  const A = assetsOverride || assetsFromSnap(snap);
+  const mode=c.mode||'render', usesModel=(mode==='model'||mode==='move');
+  const spec={ ...S.spec, ...(c.spec||{}) };
+  const meta = {
+    styleName:(f.styleName||'').trim(),
+    colorName:(f.colorName||'').trim(),
+    colorCode:(f.colorCode||'').trim(),
+    targetColor: snap.targetColor || null,
+    fabricContent:(f.fabricContent||'').trim(),
+    category: c.category||'',
+    fabric: f.fabric||'',
+    fit: c.fit||'',
+    mode,
+    angle: usesModel ? (angle||c.angle||'front') : 'front',
+    pose: c.pose||'natural',
+    backdrop: { color:c.bgColor||'#FFFFFF', label:c.bgColorLabel||'White', naturalLight:!!c.naturalLight, gradient:!!c.gradient },
+    notes:(f.notes||'').trim(),
+    hasTopRef: !!A.refTop, hasBottomRef: !!A.refBottom, hasFullRef: !!A.refFull,
+    hasShoeRef: !!(A.refShoe && usesModel),
+    hasUnderRef: !!A.refUnder, hasLayerRef: !!A.refLayer, hasAccRef: !!A.refAcc,
+    hasRef: !!(A.refTop||A.refBottom||A.refFull),
+    bgLocked: !!(A.lockedBackground && usesModel),
+    outfitLocked: !!(A.lockedGarment && A.lockedGarment.kind==='outfit' && usesModel),
+    topLocked: !!A.lockedTop, bottomLocked: !!A.lockedBottom,
+    motion: f.moveMotion||'',
+    frames: parseInt(f.moveFrames,10)||5,
+    engine: c.moveEngine||S.moveEngine,
+    spec,
+    aspectRatio: nearestAspectRatio(spec.width, spec.height),
+    model: { gender:f.mGender||'', age:f.mAge||'', ethnicity:(f.mEthnicity||'').trim(), skin:(f.mSkin||'').trim(), hair:(f.mHair||'').trim(), ageGroup:c.ageGroup||'' },
+    assets: A,
+  };
+  // V4.3 — MODEL-LOCK AUTHORITY: the locked render's captured model spec describes the person.
+  if(usesModel && A.lockedModel){
+    meta.modelLocked = true;
+    if(A.lockedModel.held) meta.modelHeld = true;   // V5.4 — run-scoped hold from the first angle
+    if(A.lockedModel.model && typeof A.lockedModel.model==='object'){
+      meta.model = { ...meta.model, ...A.lockedModel.model };
+      if(!AGE_OPTIONS[meta.model.ageGroup]) meta.model.ageGroup = c.ageGroup||'';
+    }
+  }
+  return meta;
+}
+// Runs ONE render from a meta and returns the stored render record (saved to the catalog).
+async function runRender(meta, shootId){
+  const veoMove = (meta.mode==='move' && meta.engine==='veo');
+  let image, video=null, poster=null, kind='image', ephemeral=false, master=null;
+  if(meta.mode==='move'){
+    if(meta.engine==='veo'){
+      const out = await generateMoveVeo(meta);
+      video = out.video; poster = out.poster; image = out.poster; kind='video'; ephemeral=out.ephemeral;
+    }else{
+      image = await generateMove(meta);
+    }
+  }else{
+    let prompt = buildPrompt(meta);
+    if(S.anthropicKey){
+      try{ document.getElementById('procStep').textContent='Tightening prompt with Claude…'; prompt = await buildClaudePrompt(prompt, meta); }
+      catch(err){ console.warn('Claude prompt failed, using local:',err); }
+    }
+    const { imgs:lockImgs, clause:lockClause } = lockExtras(meta);
+    if(lockClause) prompt += lockClause;
+    // V4.3 — prepend the positional image manifest + priority ladder AFTER any
+    // Claude rewrite so it is never summarised away.
+    const manifest = buildImageManifest(meta);
+    if(manifest) prompt = manifest + '\n' + PRIORITY_LADDER + '\n\n' + prompt;
+    image = await callGemini(prompt, meta, 0, lockImgs);
+    master = await makeMaster(image, meta);   // V5.5 — keep the native 4K output before cutout / resize
+    if(needsCutout(meta.mode, meta.spec)){
+      document.getElementById('procStep').textContent='Extracting transparency…';
+      try{ image = await removeBg(image, meta.mode); }catch(e){ console.warn('BG removal failed',e); }
+    }
+    document.getElementById('procStep').textContent='Applying output size…';
+    image = await fitToSpec(image, meta.spec, sceneFill(meta.mode, meta.spec, meta.backdrop));
+  }
+  const transparent = ((meta.mode==='render'||meta.mode==='model') && meta.spec.format!=='jpeg' && meta.spec.bg==='transparent');
+  const { assets, ...storedMeta } = meta;   // V5.4 — never store the reference images with the render
+  const render = {
+    id: crypto.randomUUID(),
+    styleName: meta.styleName, image, video, poster, kind, ephemeral, meta: storedMeta, transparent,
+    shootId: shootId||null,
+    timestamp: Date.now(),
+    filename: buildFilename(meta.styleName, meta),
+    masterW: master?master.width:0, masterH: master?master.height:0,   // V5.5
+  };
+  S.session = [render, ...S.session].slice(0,12);
+  await saveToCatalog(render);
+  if(master) await putMaster(render.id, master);
+  showResult(render);
+  renderTray();
+  if(veoMove && ephemeral) toast('Browser blocked saving the MP4 bytes; the link expires — download it now','err');
+  return render;
+}
 async function generate(){
   if(!S.apiKey){ showSettings(); toast('Add your Gemini API key first','err'); return; }
+  if(S.batch && S.batch.running){ toast('A batch is already running — stop it first','err'); return; }
   // ---- Required-field gate: minimum to launch a run ----
   const v = validateRun();
   if(!v.ok){
@@ -2069,126 +2416,361 @@ async function generate(){
     if(first && first.scrollIntoView) first.scrollIntoView({behavior:'smooth',block:'center'});
     return;
   }
-  const styleName = document.getElementById('styleName').value.trim();
-  const meta = {
-    styleName,
-    colorName: document.getElementById('colorName').value.trim(),
-    colorCode: document.getElementById('colorCode').value.trim(),
-    targetColor: S.targetColor || null,
-    fabricContent: document.getElementById('fabricContent').value.trim(),
-    category: S.category,
-    fabric: document.getElementById('fabric').value,
-    fit: S.fit,
-    mode: S.mode,
-    angle: S.angle,
-    pose: S.pose,
-    backdrop: { color:S.bgColor, label:S.bgColorLabel, naturalLight:S.naturalLight, gradient:S.gradient },
-    notes: document.getElementById('notes').value.trim(),
-    hasTopRef: !!S.refTop,
-    hasBottomRef: !!S.refBottom,
-    hasFullRef: !!S.refFull,
-    hasShoeRef: !!(S.refShoe && (S.mode==='model'||S.mode==='move')),
-    hasUnderRef: !!S.refUnder,   // V5.3 — outfit layers
-    hasLayerRef: !!S.refLayer,
-    hasAccRef: !!S.refAcc,
-    hasRef: !!(S.refTop||S.refBottom||S.refFull),
-    bgLocked: !!(S.lockedBackground && (S.mode==='model'||S.mode==='move')),
-    // V5.1 — lock flags that shape the styling / reference clauses
-    outfitLocked: !!(S.lockedGarment && S.lockedGarment.kind==='outfit' && (S.mode==='model'||S.mode==='move')),
-    topLocked: !!S.lockedTop,
-    bottomLocked: !!S.lockedBottom,
-    motion: document.getElementById('moveMotion').value,
-    frames: parseInt(document.getElementById('moveFrames').value,10)||5,
-    engine: S.moveEngine,
-    spec: { ...S.spec },
-    aspectRatio: nearestAspectRatio(S.spec.width, S.spec.height),
-    model: {
-      gender: document.getElementById('mGender').value,
-      age: document.getElementById('mAge').value,
-      ethnicity: document.getElementById('mEthnicity').value.trim(),
-      skin: document.getElementById('mSkin').value.trim(),
-      hair: document.getElementById('mHair').value.trim(),
-      ageGroup: S.ageGroup,
-    }
-  };
-  // V4.3 — MODEL-LOCK AUTHORITY: when a model is locked on an On-Model / Move run,
-  // the locked render's captured model spec (sex/age/ethnicity/skin/hair) describes
-  // the person, NOT whatever is currently typed in Model Configuration. This stops
-  // the typed fields and the locked identity from disagreeing and flipping the output.
-  if((meta.mode==='model'||meta.mode==='move') && S.lockedModel){
-    meta.modelLocked = true;
-    if(S.lockedModel.model && typeof S.lockedModel.model==='object'){
-      meta.model = { ...meta.model, ...S.lockedModel.model };
-      if(!AGE_OPTIONS[meta.model.ageGroup]) meta.model.ageGroup = S.ageGroup;
-    }
-  }
-  const veoMove = (meta.mode==='move' && meta.engine==='veo');
-  setProcessing(true);
-  document.getElementById('procTitle').textContent = veoMove ? 'Generating Video Clip' : (meta.mode==='move' ? 'Building Motion Loop' : 'Generating High-Res Asset');
-  let step=0, iv=null;
-  if(meta.mode!=='move'){
-    document.getElementById('procStep').textContent=STEPS[0];
-    iv=setInterval(()=>{ if(step<STEPS.length-1) document.getElementById('procStep').textContent=STEPS[++step]; },2200);
-  }else{
-    document.getElementById('procStep').textContent = veoMove ? 'Preparing…' : 'Preparing motion frames…';
-  }
+  const snap = captureSettings();
+  const usesModel = (S.mode==='model'||S.mode==='move');
+  const angles = usesModel ? [...S.angles] : ['front'];
+  const job = { id:crypto.randomUUID(), name:(snap.form.styleName||'').trim() || 'Render', shootId:S.activeShootId||null, snap, angles };
+  await runBatch([job], { parallel:S.parallel, holdModel:S.holdModel });
+}
+// =====================================================================
+// V5.5 — 4K MASTERS + HI-RES EXPORT / ENHANCE
+// =====================================================================
+function needsCutout(mode, spec){ return mode==='render' || (mode==='model' && spec && spec.bg==='transparent' && spec.format!=='jpeg'); }
+function sceneFill(mode, spec, backdrop){ const onModelScene=(mode==='model' && !(spec.bg==='transparent' && spec.format!=='jpeg')); return onModelScene ? ((backdrop&&backdrop.color)||'#FFFFFF') : null; }
+function printSize(w,h,dpi){ dpi=dpi||300; const wi=w/dpi, hi=h/dpi; return `${wi.toFixed(1)} × ${hi.toFixed(1)} in (${(wi*2.54).toFixed(1)} × ${(hi*2.54).toFixed(1)} cm)`; }
+async function flattenWhite(src, q){
+  const im=await loadImg(src);
+  const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
+  const ctx=c.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(im,0,0);
+  return c.toDataURL('image/jpeg', q||0.95);
+}
+// The master = the native Gemini output (before cutout / resize), flattened and
+// stored as JPEG q0.95. Cutout + sizing are re-applied at export time exactly as
+// at generation, so a transparent export from the master is identical in kind.
+async function makeMaster(nativeImage, meta){
+  if(!S.keepMaster || !nativeImage) return null;
   try{
-    let image, video=null, poster=null, kind='image', ephemeral=false;
-    if(meta.mode==='move'){
-      if(meta.engine==='veo'){
-        const out = await generateMoveVeo(meta);
-        video = out.video; poster = out.poster; image = out.poster; kind='video'; ephemeral=out.ephemeral;
-      }else{
-        image = await generateMove(meta);
-      }
-    }else{
-      let prompt = buildPrompt(meta);
-      if(S.anthropicKey){
-        try{ document.getElementById('procStep').textContent='Tightening prompt with Claude…'; prompt = await buildClaudePrompt(prompt, meta); }
-        catch(err){ console.warn('Claude prompt failed, using local:',err); }
-      }
-      const { imgs:lockImgs, clause:lockClause } = lockExtras(meta);
-      if(lockClause) prompt += lockClause;
-      // V4.3 — prepend the positional image manifest + priority ladder AFTER any
-      // Claude rewrite so it is never summarised away. This tells Gemini exactly
-      // which attached image is the garment vs the locked model vs the background.
-      const manifest = buildImageManifest(meta);
-      if(manifest) prompt = manifest + '\n' + PRIORITY_LADDER + '\n\n' + prompt;
-      image = await callGemini(prompt, meta, 0, lockImgs);
-      // RENDER always, and ON-MODEL when Transparent is selected -> cut to alpha
-      if(meta.mode==='render' || (meta.mode==='model' && meta.spec.bg==='transparent' && meta.spec.format!=='jpeg')){
-        document.getElementById('procStep').textContent='Extracting transparency…';
-        try{ image = await removeBg(image, meta.mode); }catch(e){ console.warn('BG removal failed',e); }
-      }
-      // Enforce the exact customer output size / fit / format.
-      // For an On-Model scene (not a cutout), pad with the chosen backdrop color.
-      document.getElementById('procStep').textContent='Applying output size…';
-      const onModelScene = (meta.mode==='model' && !(meta.spec.bg==='transparent' && meta.spec.format!=='jpeg'));
-      image = await fitToSpec(image, meta.spec, onModelScene ? meta.backdrop.color : null);
+    const im=await loadImg(nativeImage);
+    const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
+    const ctx=c.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(im,0,0);
+    return { image:c.toDataURL('image/jpeg',0.95), width:im.width, height:im.height, mode:meta.mode, backdrop:meta.backdrop||null, created:Date.now() };
+  }catch(e){ console.warn('master failed',e); return null; }
+}
+function putMaster(id, master){
+  return new Promise(res=>{
+    if(!DB || !DB.objectStoreNames.contains('masters')) return res(false);
+    try{ const tx=DB.transaction('masters','readwrite'); tx.objectStore('masters').put({ id, ...master }); tx.oncomplete=()=>res(true); tx.onerror=()=>{ toast('Master not saved (storage full?) — the render itself is saved','err'); res(false); }; }
+    catch(e){ console.warn(e); res(false); }
+  });
+}
+function getMaster(id){
+  return new Promise(res=>{
+    if(!DB || !DB.objectStoreNames.contains('masters')) return res(null);
+    try{ const rq=DB.transaction('masters','readonly').objectStore('masters').get(id); rq.onsuccess=()=>res(rq.result||null); rq.onerror=()=>res(null); }
+    catch(e){ res(null); }
+  });
+}
+function deleteMaster(id){ if(!DB || !DB.objectStoreNames.contains('masters')) return; try{ DB.transaction('masters','readwrite').objectStore('masters').delete(id); }catch(e){} }
+// Finish a master into a target spec: cutout if the target wants transparency, else fill.
+async function finishFromMaster(master, spec, mode, backdrop){
+  let image=master.image;
+  if(needsCutout(mode, spec)){ try{ image=await removeBg(image, mode); }catch(e){ console.warn('BG removal failed',e); } }
+  const fill = spec.bg==='backdrop' ? ((backdrop&&backdrop.color)||'#FFFFFF') : sceneFill(mode, spec, backdrop);
+  const specN = { ...spec, bg: spec.bg==='backdrop' ? 'white' : spec.bg };
+  return fitToSpec(image, specN, fill);
+}
+const HR_PRESETS = [
+  { id:'current', name:'Same as this render' },
+  ...CUSTOMER_PRESETS.map((p,i)=>({ id:'p'+i, name:p.name, spec:p })),
+  { id:'master', name:'Full master size (no resize)' },
+  { id:'custom', name:'Custom…' },
+];
+function openHires(id){
+  const r=findRender(id); if(!r) return;
+  if(r.kind==='video' || r.meta.mode==='move'){ toast('Hi-Res works on still renders, not video clips','err'); return; }
+  S._hr={ r, master:null, loading:true };
+  document.getElementById('hrBase').src=r.image;
+  document.getElementById('hrName').textContent=(r.styleName||'Render')+(r.meta.colorName?' · '+r.meta.colorName:'');
+  const sp=r.meta.spec||{};
+  document.getElementById('hrSrc').textContent=`Saved output: ${sp.width||'?'}×${sp.height||'?'} ${(sp.format||'png').toUpperCase()} · ${sp.dpi||300} DPI · ${r.meta.mode==='render'?'Ghost mannequin':'On model'}`;
+  const sel=document.getElementById('hrPreset');
+  sel.innerHTML=HR_PRESETS.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  sel.value='current'; hrApplyPreset('current');
+  document.getElementById('hrProgress').textContent='';
+  document.getElementById('hrMaster').className='modal-info warn'; document.getElementById('hrMaster').textContent='Checking for a 4K master…';
+  document.getElementById('hiresModal').classList.remove('hidden');
+  getMaster(r.id).then(m=>{ if(!S._hr || S._hr.r.id!==r.id) return; S._hr.master=m; S._hr.loading=false; hrRefresh(); });
+}
+function hideHires(){ if(S._hr && S._hr.busy) return; document.getElementById('hiresModal').classList.add('hidden'); S._hr=null; }
+function hrSpecFromForm(){
+  const r=S._hr.r, base=r.meta.spec||{};
+  return {
+    width: clampInt(document.getElementById('hrW').value,64,8000,base.width||1200),
+    height: clampInt(document.getElementById('hrH').value,64,8000,base.height||1600),
+    dpi: clampInt(document.getElementById('hrDpi').value,72,1200,base.dpi||300),
+    format: document.getElementById('hrFmt').value,
+    fit: document.getElementById('hrFit').value,
+    bg: document.getElementById('hrBg').value,
+    quality: 0.95,
+  };
+}
+function hrSetForm(spec){
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el && v!=null) el.value=v; };
+  set('hrW',spec.width); set('hrH',spec.height); set('hrDpi',spec.dpi||300); set('hrFmt',spec.format||'png'); set('hrFit',spec.fit||'contain'); set('hrBg',spec.bg||'transparent');
+}
+function hrApplyPreset(id){
+  const r=S._hr&&S._hr.r; if(!r) return;
+  const base=r.meta.spec||{ width:1200,height:1600,fit:'contain',bg:'transparent',format:'png',dpi:300 };
+  const p=HR_PRESETS.find(x=>x.id===id);
+  if(id==='current') hrSetForm(base);
+  else if(id==='master'){ const m=S._hr.master; hrSetForm({ ...base, width:m?m.width:4096, height:m?m.height:Math.round(4096*(base.height||1600)/(base.width||1200)) }); }
+  else if(p && p.spec) hrSetForm(p.spec);
+  hrRefresh();
+}
+function hrEdited(){ const sel=document.getElementById('hrPreset'); if(sel) sel.value='custom'; hrRefresh(); }
+function hrRefresh(){
+  const h=S._hr; if(!h) return;
+  const spec=hrSpecFromForm(), m=h.master;
+  if(spec.format==='jpeg' && spec.bg==='transparent'){ document.getElementById('hrBg').value='white'; spec.bg='white'; }
+  const mEl=document.getElementById('hrMaster');
+  if(h.loading){ mEl.className='modal-info warn'; mEl.textContent='Checking for a 4K master…'; }
+  else if(m){ mEl.className='modal-info good'; mEl.textContent=`✓ Master ${m.width}×${m.height} on file — exports from it are instant and need no API call.`; }
+  else { mEl.className='modal-info warn'; mEl.textContent='No master on file (rendered before V5.5). Enhance to 4K creates one — an AI re-synthesis, so QA it against the original.'; }
+  const long=Math.max(spec.width,spec.height);
+  const srcLong = m ? Math.max(m.width,m.height) : Math.max((h.r.meta.spec||{}).width||0,(h.r.meta.spec||{}).height||0);
+  let warn='';
+  if(m && long>srcLong) warn=` ⚠ Target exceeds the master (${srcLong}px long edge) — the extra pixels are upscaled and will look soft.`;
+  if(!m) warn+=' Export without a master resizes the saved output (soft above its own size).';
+  document.getElementById('hrInfo').innerHTML=`${spec.width}×${spec.height} ${spec.format.toUpperCase()} · prints at <b>${printSize(spec.width,spec.height,spec.dpi)}</b> at ${spec.dpi} DPI.${warn}`;
+  document.getElementById('hrExportBtn').textContent = m ? 'Export from master' : 'Export (resize saved output)';
+  document.getElementById('hrEnhanceBtn').textContent = m ? 'Re-enhance to 4K (AI)' : 'Enhance to 4K (AI)';
+}
+function hrFilename(r, spec){
+  const base=(r.filename||buildFilename(r.styleName,r.meta)).replace(/\.[a-z0-9]+$/i,'');
+  return `${base} - ${spec.width}x${spec.height}.${spec.format==='jpeg'?'jpg':'png'}`;
+}
+async function hrExport(){
+  const h=S._hr; if(!h || h.busy) return;
+  const spec=hrSpecFromForm(); h.busy=true;
+  const prog=document.getElementById('hrProgress'); prog.textContent='Preparing export…';
+  try{
+    let out;
+    if(h.master) out=await finishFromMaster(h.master, spec, h.r.meta.mode, h.r.meta.backdrop);
+    else{
+      const specN={ ...spec, bg: spec.bg==='backdrop' ? 'white' : spec.bg };
+      const fill = spec.bg==='backdrop' ? ((h.r.meta.backdrop&&h.r.meta.backdrop.color)||'#FFFFFF') : null;
+      out=await fitToSpec(h.r.image, specN, fill);
     }
-    const transparent = ((meta.mode==='render'||meta.mode==='model') && meta.spec.format!=='jpeg' && meta.spec.bg==='transparent');
-    const render = {
-      id: crypto.randomUUID(),
-      styleName, image, video, poster, kind, ephemeral, meta, transparent,
-      shootId: S.activeShootId||null,
-      timestamp: Date.now(),
-      filename: buildFilename(styleName, meta),
-    };
-    S.session = [render, ...S.session].slice(0,12);
-    await saveToCatalog(render);
-    showResult(render);
-    renderTray();
-    toast(veoMove ? (ephemeral?'Video ready (not saved offline — see note)':'Video clip ready') : (meta.mode==='move'?'Move loop complete':'Render complete'));
-    if(veoMove && ephemeral) toast('Browser blocked saving the MP4 bytes; the link expires — download it now','err');
-  }catch(err){
-    const msg = err?.message||'';
-    const is429 = msg.includes('429')||msg.toLowerCase().includes('quota')||msg.toLowerCase().includes('resource_exhausted');
-    if(is429 && S.showTimer){ showRate(); }
-    else{ toast(msg || 'Generation failed', 'err'); }
-    console.error(err);
-  }finally{
-    clearInterval(iv); setProcessing(false);
+    dlImage(out, hrFilename(h.r, spec));
+    prog.textContent=`Exported ${spec.width}×${spec.height} ${spec.format.toUpperCase()}`;
+    toast(h.master ? 'Exported from the 4K master' : 'Exported (resized saved output)');
+  }catch(e){ console.error(e); toast('Export failed: '+(e.message||e),'err'); prog.textContent=''; }
+  finally{ h.busy=false; }
+}
+const ENHANCE_PROMPT = `HIGH-RESOLUTION RE-RENDER OF AN EXISTING IMAGE. The attached image is a finished, approved catalog render. Produce the SAME picture at maximum resolution and sharpness. Reproduce it EXACTLY: identical garment, colour/colorway, fabric, construction, seams, trims, proportions, pose, model identity (if any), hands, footwear, framing, crop, composition, background and lighting. The ONLY change is more genuine detail — finer fabric weave / knit texture, stitching, edges and natural material rendering. Do NOT restyle, reinterpret, add, remove, recolour, reframe, change the background or change the model. Treat this as upscaling, not as a new shot. If the garment is on a plain white background, keep the background pure, flat white with no shadows or gradients.`;
+async function hrEnhance(){
+  const h=S._hr; if(!h || h.busy) return;
+  if(!S.apiKey){ showSettings(); toast('Add your Gemini API key first','err'); return; }
+  const r=h.r, spec=hrSpecFromForm(); h.busy=true;
+  const prog=document.getElementById('hrProgress'); prog.textContent='Re-synthesising at 4K with Gemini… (15–40 s)';
+  document.getElementById('hrEnhanceBtn').disabled=true; document.getElementById('hrExportBtn').disabled=true;
+  try{
+    const srcIn = h.master ? h.master.image : await flattenWhite(r.image);
+    const im=await loadImg(srcIn);
+    const metaU = { mode:'enhance', spec:{ width:4096, height:Math.round(4096*im.height/im.width) }, aspectRatio: nearestAspectRatio(im.width, im.height) };
+    const prev4k=S.master4k; S.master4k=true;
+    let native;
+    try{ native=await callGemini(ENHANCE_PROMPT, metaU, 0, [], false, [srcIn]); } finally{ S.master4k=prev4k; }
+    const meta={ ...r.meta, upscaled:true, parentId:r.id, spec:{ ...spec, bg: spec.bg==='backdrop'?'white':spec.bg } };
+    const master=await makeMaster(native, meta) || { image:await flattenWhite(native), width:im.width, height:im.height, mode:r.meta.mode, backdrop:r.meta.backdrop||null, created:Date.now() };
+    prog.textContent='Finishing at target size…';
+    const image=await finishFromMaster(master, spec, r.meta.mode, r.meta.backdrop);
+    const transparent=((r.meta.mode==='render'||r.meta.mode==='model') && spec.format!=='jpeg' && spec.bg==='transparent');
+    const nr={ id:crypto.randomUUID(), styleName:r.styleName, image, video:null, poster:null, kind:'image', ephemeral:false, meta, transparent, shootId:r.shootId||null, timestamp:Date.now(), filename:hrFilename(r, spec), masterW:master.width, masterH:master.height, parentId:r.id };
+    S.session=[nr,...S.session].slice(0,12);
+    await saveToCatalog(nr); await putMaster(nr.id, master);
+    showResult(nr); renderTray(); renderCatalogIfOpen();
+    prog.textContent=`Enhanced → new render with a ${master.width}×${master.height} master (original kept)`;
+    toast('Enhanced render saved — compare it against the original before use');
+    S._hr={ r:nr, master, loading:false, busy:false }; document.getElementById('hrBase').src=nr.image; document.getElementById('hrName').textContent=(nr.styleName||'Render')+' · AI UPSCALED'; hrRefresh();
+  }catch(e){
+    console.error(e); const msg=(e&&e.message)||'Enhance failed';
+    if(isRateLimitErr(e) && S.showTimer) showRate(); else toast(msg,'err');
+    prog.textContent='';
+  }finally{ if(S._hr) S._hr.busy=false; document.getElementById('hrEnhanceBtn').disabled=false; document.getElementById('hrExportBtn').disabled=false; }
+}
+// =====================================================================
+// V5.4 — BATCH RUNNER (multi-angle & multi-shoot) — worker pool + board
+// =====================================================================
+function isRateLimitErr(err){ const m=(err&&err.message||'').toLowerCase(); return m.includes('429')||m.includes('quota')||m.includes('resource_exhausted'); }
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+async function runBatch(jobs, opts){
+  opts=opts||{};
+  const parallel=clampInt(opts.parallel,1,4,S.parallel||2);
+  const holdModel = opts.holdModel!==false;
+  // Expand jobs → items (one per angle). The first angle of a job is its "anchor"
+  // when the model must be held across angles (no model lock in that job).
+  const items=[];
+  jobs.forEach(job=>{
+    const c=job.snap.cfg||{}; const usesModel=(c.mode==='model'||c.mode==='move');
+    const angles = usesModel ? normAngles(job.angles) : ['front'];
+    const A=assetsFromSnap(job.snap);
+    job.hold = usesModel && holdModel && angles.length>1 && !A.lockedModel;
+    angles.forEach((angle,i)=>{
+      items.push({ id:crypto.randomUUID(), job, angle, label: job.name + (usesModel?' · '+angleLabel(angle):''), status:'queued', render:null, error:null, anchor: job.hold && i===0, waitsOn: (job.hold && i>0) ? job : null });
+    });
+  });
+  const total=items.length;
+  if(!total) return;
+  const batch = { items, running:true, cancelled:false, done:0, failed:0, total, parallel, started:Date.now(), single: total===1 };
+  S.batch=batch;
+  setProcessing(true);
+  document.getElementById('procTitle').textContent = total===1
+    ? ((jobs[0].snap.cfg.mode==='move' && (jobs[0].snap.cfg.moveEngine||S.moveEngine)==='veo') ? 'Generating Video Clip' : (jobs[0].snap.cfg.mode==='move' ? 'Building Motion Loop' : 'Generating High-Res Asset'))
+    : `Batch · ${total} renders · ${Math.min(parallel,total)} at a time`;
+  let step=0; document.getElementById('procStep').textContent=STEPS[0];
+  const iv=setInterval(()=>{ if(step<STEPS.length-1) document.getElementById('procStep').textContent=STEPS[++step]; },2200);
+  if(!batch.single) showBatchBoard();
+  renderBatchBoard();
+  const eligible=()=> items.find(it=> it.status==='queued' && (!it.waitsOn || it.waitsOn._anchorDone));
+  const anyQueued=()=> items.some(it=>it.status==='queued');
+  async function runItem(it){
+    it.status='running'; it.error=null; renderBatchBoard();
+    const job=it.job;
+    let assets = assetsFromSnap(job.snap);
+    if(job.heldModel) assets = { ...assets, lockedModel: job.heldModel };
+    const meta = buildMetaFromSnap(job.snap, it.angle, assets);
+    let attempt=0;
+    while(true){
+      try{
+        const r = await runRender(meta, job.shootId);
+        it.render=r; it.status='done'; batch.done++;
+        if(it.anchor){
+          // Hold this person for the job's remaining angles (run-scoped — never persisted as a lock)
+          try{ const plate = await downscaleDataURL(r.image, 1024, 0.9); job.heldModel = { image:plate, label:'Held from '+angleLabel(it.angle), model:{ ...meta.model }, held:true }; }
+          catch(e){ job.heldModel = { image:r.image, label:'Held', model:{ ...meta.model }, held:true }; }
+        }
+        break;
+      }catch(err){
+        if(isRateLimitErr(err) && attempt<1 && !batch.cancelled){ attempt++; it.status='cooling'; renderBatchBoard(); await sleep(20000); it.status='running'; renderBatchBoard(); continue; }
+        it.status='error'; it.error=(err&&err.message)||'Generation failed'; batch.failed++; console.error(err);
+        break;
+      }finally{
+        if(it.anchor) job._anchorDone=true;   // dependents proceed even if the anchor failed (no hold)
+      }
+    }
+    renderBatchBoard();
   }
+  async function worker(){
+    while(!batch.cancelled){
+      const it=eligible();
+      if(it){ await runItem(it); continue; }
+      if(!anyQueued()) break;
+      await sleep(300);   // queued items are waiting on an anchor
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(parallel,total)}, worker));
+  items.forEach(it=>{ if(it.status==='queued'){ it.status='skipped'; } });
+  clearInterval(iv); batch.running=false; batch.finished=Date.now();
+  setProcessing(false); renderBatchBoard();
+  const firstErr=items.find(it=>it.status==='error');
+  if(batch.single){
+    if(firstErr){ if(isRateLimitErr({message:firstErr.error}) && S.showTimer) showRate(); else toast(firstErr.error,'err'); }
+    else{ const it=items[0], m=it.render&&it.render.meta; toast(m&&m.mode==='move' ? (m.engine==='veo' ? (it.render.ephemeral?'Video ready (not saved offline — see note)':'Video clip ready') : 'Move loop complete') : 'Render complete'); }
+  }else{
+    const sk=items.filter(it=>it.status==='skipped').length;
+    toast(`Batch ${batch.cancelled?'stopped':'complete'} — ${batch.done} of ${total} rendered${batch.failed?`, ${batch.failed} failed`:''}${sk?`, ${sk} skipped`:''}`, batch.failed?'err':undefined);
+  }
+}
+function stopBatch(){ if(S.batch && S.batch.running){ S.batch.cancelled=true; toast('Stopping — in-flight renders will finish, queued ones are skipped'); renderBatchBoard(); } }
+async function retryBatchItem(id){
+  const b=S.batch; if(!b || b.running) return;
+  const it=b.items.find(x=>x.id===id); if(!it || it.status==='running') return;
+  // Re-run just this item as a one-item batch (same group snapshot, same angle)
+  const job=it.job;
+  await runBatch([{ id:crypto.randomUUID(), name:job.name, shootId:job.shootId, snap:job.snap, angles:[it.angle], heldModel:job.heldModel||null }], { parallel:1, holdModel:false });
+}
+function showBatchBoard(){ const b=document.getElementById('batchBoard'); if(b){ b.classList.remove('hidden'); b.dataset.collapsed=''; } }
+function hideBatchBoard(){ const b=document.getElementById('batchBoard'); if(b) b.classList.add('hidden'); }
+function toggleBatchBoard(){
+  const b=document.getElementById('batchBoard'); if(!b) return;
+  const collapsed = b.dataset.collapsed==='1';
+  b.dataset.collapsed = collapsed ? '' : '1';
+  document.getElementById('bbList').style.display = collapsed ? '' : 'none';
+  document.getElementById('bbFoot').style.display = collapsed ? '' : 'none';
+  document.getElementById('bbToggle').textContent = collapsed ? 'Hide' : 'Show';
+}
+function renderBatchBoard(){
+  const b=S.batch, board=document.getElementById('batchBoard'); if(!b || !board || board.classList.contains('hidden')) return;
+  const finished=b.done+b.failed+b.items.filter(it=>it.status==='skipped').length;
+  document.getElementById('bbTitle').innerHTML = b.running
+    ? `Batch · <b>${b.done}</b> / ${b.total} done${b.failed?` · <span style="color:#ef4444">${b.failed} failed</span>`:''}${b.cancelled?' · stopping':''}`
+    : `Batch ${b.cancelled?'stopped':'complete'} · <b>${b.done}</b> / ${b.total}${b.failed?` · <span style="color:#ef4444">${b.failed} failed</span>`:''}`;
+  document.getElementById('bbBar').style.width = Math.round(100*finished/b.total)+'%';
+  const ST={queued:'Queued',running:'Rendering',cooling:'Cooling (429)',done:'Done',error:'Failed',skipped:'Skipped'};
+  document.getElementById('bbList').innerHTML = b.items.map(it=>`
+    <div class="bb-item ${it.status}">
+      ${it.status==='done' && it.render ? `<img class="bb-thumb" src="${it.render.image}" onclick="selectRender('${it.render.id}')" style="cursor:pointer" title="View"/>`
+        : it.status==='running' ? '<div class="bb-thumb spin"></div>'
+        : '<div class="bb-thumb"></div>'}
+      <div class="bb-nm" title="${esc(it.error||it.label)}">${esc(it.label)}<small>${it.job.hold && it.anchor ? 'anchor · model held from this' : it.job.hold && it.waitsOn ? 'same model as anchor' : (it.job.snap.cfg.mode==='render'?'ghost mannequin':it.job.snap.cfg.mode==='move'?'move':'on model')}${it.error?' · '+esc(it.error.slice(0,60)):''}</small></div>
+      ${(!b.running && (it.status==='error'||it.status==='skipped')) ? `<button class="bb-btn" onclick="retryBatchItem('${it.id}')">Retry</button>` : `<span class="bb-st ${it.status==='done'?'ok':it.status==='error'?'err':''}">${ST[it.status]||it.status}</span>`}
+    </div>`).join('');
+  document.getElementById('bbFoot').innerHTML = b.running
+    ? `<button class="bb-btn stop" onclick="stopBatch()" ${b.cancelled?'disabled':''}>Stop batch</button>`
+    : `<button class="bb-btn" onclick="hideBatchBoard()">Close</button>`;
+}
+// ---- Batch Shoot modal (multi-shoot) ----
+function batchCandidates(){
+  // Every shoot group + the current session settings, each as a job candidate.
+  if(S.activeShootId) saveActiveShootNow(); else saveSessionSnap();
+  const list=[];
+  if(S._sessionSnap && S._sessionSnap.settings) list.push({ id:'', name:'Session (ungrouped)', snap:S._sessionSnap.settings });
+  S.shoots.forEach(g=>list.push({ id:g.id, name:g.name, snap:g.settings }));
+  return list.map(c=>{ const v=validateSnap(c.snap); return { ...c, ok:v.ok, missing:v.missing }; });
+}
+function openBatchModal(){
+  if(!S.apiKey){ showSettings(); toast('Add your Gemini API key first','err'); return; }
+  if(S.batch && S.batch.running){ toast('A batch is already running','err'); return; }
+  S._batchCands=batchCandidates();
+  const sel=document.getElementById('bmParallel'); if(sel) sel.value=String(S.parallel);
+  document.getElementById('bjList').innerHTML = S._batchCands.length ? S._batchCands.map((c,i)=>{
+    const A=assetsFromSnap(c.snap), cfg=c.snap.cfg||{}, f=c.snap.form||{};
+    const thumb=A.refFull||A.refTop||A.refBottom||'';
+    const modeTxt = cfg.mode==='render'?'Ghost mannequin':cfg.mode==='move'?'Move':'On model';
+    const angles = (cfg.mode==='model'||cfg.mode==='move') ? normAngles(cfg.angles||[cfg.angle]) : ['front'];
+    const locks=[A.lockedModel?'model':'',A.lockedGarment?(A.lockedGarment.kind==='outfit'?'outfit':'garment'):'',A.lockedBackground?'scene':'',A.lockedTop?'top':'',A.lockedBottom?'bottom':''].filter(Boolean);
+    const checked = c.ok && (c.id===S.activeShootId || (S.activeShootId==='' && c.id==='') );
+    return `<label class="bj-row ${c.ok?'':'invalid'}">
+      <input type="checkbox" data-i="${i}" ${c.ok?'':'disabled'} ${checked?'checked':''} onchange="refreshBatchSummary()"/>
+      ${thumb?`<img class="bj-thumb" src="${thumb}"/>`:'<div class="bj-thumb"></div>'}
+      <div class="bj-info">
+        <div class="bj-name">${esc(c.name)}${f.styleName?` — <span style="color:var(--muted)">${esc(f.styleName)}</span>`:''}</div>
+        ${c.ok ? `<div class="bj-sub">${modeTxt} · ${(cfg.mode==='model'||cfg.mode==='move')?angles.map(angleLabel).join(' / '):'1 render'}${locks.length?' · locks: '+locks.join(', '):''}</div>`
+               : `<div class="bj-sub err">Missing: ${esc(c.missing.join(', '))}</div>`}
+      </div>
+    </label>`; }).join('') : '<div class="tray-empty">No shoot groups yet — create groups with “+ New group”, one per style / look, then batch them here.</div>';
+  refreshBatchSummary();
+  document.getElementById('batchModal').classList.remove('hidden');
+}
+function hideBatchModal(){ document.getElementById('batchModal').classList.add('hidden'); }
+function batchSelectAll(on){ document.querySelectorAll('#bjList input[type=checkbox]:not(:disabled)').forEach(cb=>cb.checked=on); refreshBatchSummary(); }
+function batchSelectedJobs(){
+  const mode=(document.getElementById('bmAngles')||{}).value||'saved';
+  const jobs=[];
+  document.querySelectorAll('#bjList input[type=checkbox]:checked').forEach(cb=>{
+    const c=S._batchCands[parseInt(cb.dataset.i,10)]; if(!c||!c.ok) return;
+    const cfg=c.snap.cfg||{};
+    const angles = mode==='all' ? ANGLES.map(a=>a[0]) : mode==='front' ? ['front'] : normAngles(cfg.angles||[cfg.angle]);
+    jobs.push({ id:crypto.randomUUID(), name:(c.snap.form&&c.snap.form.styleName||'').trim()||c.name, group:c.name, shootId:c.id||null, snap:c.snap, angles });
+  });
+  return jobs;
+}
+function refreshBatchSummary(){
+  const jobs=batchSelectedJobs();
+  const n=jobs.reduce((t,j)=>{ const m=(j.snap.cfg||{}).mode; return t + ((m==='model'||m==='move') ? j.angles.length : 1); },0);
+  const el=document.getElementById('bmSummary'); const btn=document.getElementById('bmRun');
+  if(!jobs.length){ el.textContent='Select at least one group.'; btn.disabled=true; return; }
+  btn.disabled=false;
+  el.innerHTML=`${jobs.length} group${jobs.length>1?'s':''} → <b>${n} render${n>1?'s':''}</b>. Each render is saved into its own group. Groups without a Model Lock hold the model from their first angle.`;
+}
+async function runBatchFromModal(){
+  const jobs=batchSelectedJobs(); if(!jobs.length) return;
+  const parallel=clampInt((document.getElementById('bmParallel')||{}).value,1,4,S.parallel);
+  S.parallel=parallel; localStorage.setItem('rd_parallel',String(parallel));
+  hideBatchModal();
+  jobs.forEach(j=>{ j.name = j.group && j.group!=='Session (ungrouped)' ? `${j.group} · ${j.name}` : j.name; });
+  await runBatch(jobs, { parallel, holdModel:S.holdModel });
 }
 function setProcessing(on){
   S.processing=on;
@@ -2198,9 +2780,10 @@ function setProcessing(on){
   document.getElementById('infoBar').classList.toggle('hidden', on || !S.current);
   const btn=document.getElementById('genBtn'); btn.disabled=on;
   const move = S.mode==='move';
-  const moveIdle = S.moveEngine==='veo'?'Create Video Clip':'Create GIF Loop';
   const moveBusy = S.moveEngine==='veo'?'Generating video…':'Building loop…';
-  document.getElementById('genLabel').textContent = on ? (move?moveBusy:'Rendering asset…') : (move?moveIdle:'Create 3D Render');
+  const multi = S.batch && S.batch.running && S.batch.total>1;
+  if(on) document.getElementById('genLabel').textContent = multi ? `Rendering ${S.batch.total}…` : (move?moveBusy:'Rendering asset…');
+  else refreshGenLabel();   // V5.4
   document.getElementById('genIcon').classList.toggle('spin',on);
   if(on){
     document.getElementById('genIcon').innerHTML='<line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>';
@@ -2246,7 +2829,9 @@ function showResult(render){
   const shoeTag = render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '';
   const layerTag = hasLayers(render.meta) ? `<span class="tag dim">+ ${esc(layerNames(render.meta).join(' · ').toUpperCase())}</span>` : '';   // V5.3
   // V5.1 — which locks shaped this render
-  const lockTag = [render.meta.outfitLocked?'OUTFIT LOCK':'', render.meta.topLocked?'TOP LOCK':'', render.meta.bottomLocked?'BOTTOM LOCK':''].filter(Boolean).map(t=>`<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">${t}</span>`).join('');
+  const masterTag = render.masterW ? `<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">MASTER ${render.masterW}×${render.masterH}</span>` : (render.kind!=='video' && render.meta.mode!=='move' ? '<span class="tag dim" style="color:#fde68a;border-color:rgba(234,179,8,0.3)" title="Pre-V5.5 render — use Hi-Res → Enhance to create a 4K master">NO MASTER</span>' : '');   // V5.5
+  const upTag = render.meta.upscaled ? '<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">AI UPSCALED</span>' : '';
+  const lockTag = [render.meta.outfitLocked?'OUTFIT LOCK':'', render.meta.topLocked?'TOP LOCK':'', render.meta.bottomLocked?'BOTTOM LOCK':'', render.meta.modelHeld?'MODEL HELD':''].filter(Boolean).map(t=>`<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">${t}</span>`).join('');
   const sizeTag = isVideo
     ? `<span class="tag dim">1080p ${veoAspect(render.meta.spec)} MP4</span>`
     : mode==='move'
@@ -2263,6 +2848,8 @@ function showResult(render){
       ${lockTag}
       ${angleTag}
       ${sizeTag}
+      ${masterTag}
+      ${upTag}
       ${modeTag}
     </div>`;
   renderModelLock();
@@ -2321,38 +2908,41 @@ const PRIORITY_LADDER = `INSTRUCTION PRIORITY — when any instructions or attac
 3. BACKGROUND / SCENE: from the LOCKED BACKGROUND image, or otherwise the backdrop spec.
 4. Camera angle, framing and art-direction notes.`;
 function buildImageManifest(meta){
+  const A=assetsOf(meta);   // V5.4
   const lines=[]; let n=0;
   const add=(role)=>{ n++; lines.push(`IMAGE ${n}: ${role}`); };
   const usesModel = (meta.mode==='model'||meta.mode==='move');
-  if(S.refFull)   add('SOURCE GARMENT REFERENCE (full-body / one-piece) — copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
-  if(S.refTop)    add((S.lockedTop?'LOCKED TOP (SHOOT CONSTANT) — the identical physical top worn in every render of this shoot; ':'SOURCE GARMENT REFERENCE (top) — ')+'copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
-  if(S.refBottom) add((S.lockedBottom?'LOCKED BOTTOM (SHOOT CONSTANT) — the identical physical bottom / trousers worn in every render of this shoot, never swapped for neutral pants; ':'SOURCE GARMENT REFERENCE (bottom) — ')+'copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
+  if(A.refFull)   add('SOURCE GARMENT REFERENCE (full-body / one-piece) — copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
+  if(A.refTop)    add((A.lockedTop?'LOCKED TOP (SHOOT CONSTANT) — the identical physical top worn in every render of this shoot; ':'SOURCE GARMENT REFERENCE (top) — ')+'copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
+  if(A.refBottom) add((A.lockedBottom?'LOCKED BOTTOM (SHOOT CONSTANT) — the identical physical bottom / trousers worn in every render of this shoot, never swapped for neutral pants; ':'SOURCE GARMENT REFERENCE (bottom) — ')+'copy the GARMENT only; it guides the WORN garment and must NEVER appear as a separate floating, standalone or ghost-mannequin object in an on-model scene; ignore any person, body, face, hair or background shown in it.');
   // V5.3 — outfit layers (attached right after the main refs, in this order)
-  if(S.refUnder) add('OUTFIT LAYER — UNDERSHIRT / BASE LAYER — the exact undershirt worn as the innermost layer under the hero top; copy the GARMENT only, ignore any person, body or background in it; never show it as a separate floating object.');
-  if(S.refLayer) add('OUTFIT LAYER — JACKET / LAYERING PIECE — the exact outer layer worn over the outfit; copy the GARMENT only, ignore any person, body or background in it; never show it as a separate floating object.');
-  if(S.refAcc)   add('OUTFIT LAYER — ACCESSORY (e.g. scarf) — the exact accessory to style on the look; copy ONLY the accessory, ignore any person, body or background in it; never show it as a separate floating object.');
-  if(S.lockedGarment) add((S.lockedGarment.kind==='outfit' && usesModel)
+  if(A.refUnder) add('OUTFIT LAYER — UNDERSHIRT / BASE LAYER — the exact undershirt worn as the innermost layer under the hero top; copy the GARMENT only, ignore any person, body or background in it; never show it as a separate floating object.');
+  if(A.refLayer) add('OUTFIT LAYER — JACKET / LAYERING PIECE — the exact outer layer worn over the outfit; copy the GARMENT only, ignore any person, body or background in it; never show it as a separate floating object.');
+  if(A.refAcc)   add('OUTFIT LAYER — ACCESSORY (e.g. scarf) — the exact accessory to style on the look; copy ONLY the accessory, ignore any person, body or background in it; never show it as a separate floating object.');
+  if(A.lockedGarment) add((A.lockedGarment.kind==='outfit' && usesModel)
     ? 'LOCKED OUTFIT — the complete worn look to reproduce across shots: hero garment + bottoms + footwear (+ any layering); copy ONLY the clothing, exactly as shown, and ignore the person, pose, crop and background in it.'
     : 'LOCKED GARMENT — the exact physical garment to reproduce across shots; copy ONLY the garment, ignore any person or background in it.');
-  if(S.lockedModel && usesModel) add('LOCKED MODEL IDENTITY — the exact person to reproduce (face, build, hair, skin, sex); copy ONLY the identity, and IGNORE its garment, pose, background and lighting.');
-  if(S.lockedBackground && usesModel && !isCutoutMeta(meta)) add('LOCKED BACKGROUND — an EMPTY scene plate (no person); reproduce ONLY the setting. Never take any person, pose or clothing from this image.');
-  if(S.refShoe && usesModel) add('FOOTWEAR REFERENCE — the exact shoes the model must wear; copy ONLY the footwear, ignore any person, garment or background shown in it.');
+  if(A.lockedModel && usesModel) add('LOCKED MODEL IDENTITY — the exact person to reproduce (face, build, hair, skin, sex); copy ONLY the identity, and IGNORE its garment, pose, background and lighting.');
+  if(A.lockedBackground && usesModel && !isCutoutMeta(meta)) add('LOCKED BACKGROUND — an EMPTY scene plate (no person); reproduce ONLY the setting. Never take any person, pose or clothing from this image.');
+  if(A.refShoe && usesModel) add('FOOTWEAR REFERENCE — the exact shoes the model must wear; copy ONLY the footwear, ignore any person, garment or background shown in it.');
   if(!lines.length) return '';
   return `ATTACHED REFERENCE IMAGES — there ${n===1?'is 1 image':'are '+n+' images'}, in THIS exact order. Use each image ONLY for its stated role and never treat one as another:\n${lines.join('\n')}`;
 }
 // Combined extra reference images + prompt clause for the locked garment/model.
 function lockExtras(meta){
+  const A=assetsOf(meta);   // V5.4
   const imgs=[]; let clause='';
-  if(S.lockedGarment){ imgs.push(S.lockedGarment.image); clause += '\n\n'+((S.lockedGarment.kind==='outfit' && (meta.mode==='model'||meta.mode==='move')) ? outfitLockClause(meta) : GARMENT_LOCK_CLAUSE); }   // V5.1 — outfit vs single garment
-  if(S.lockedModel && (meta.mode==='model'||meta.mode==='move')){ imgs.push(S.lockedModel.image); clause += '\n\n'+modelLockClause(meta.model); }
-  if(S.lockedBackground && (meta.mode==='model'||meta.mode==='move') && !isCutoutMeta(meta)){ imgs.push(S.lockedBackground.image); clause += '\n\n'+BACKGROUND_LOCK_CLAUSE; }
-  if(S.refShoe && (meta.mode==='model'||meta.mode==='move')){ imgs.push(S.refShoe); clause += '\n\n'+FOOTWEAR_REF_CLAUSE; }
+  if(A.lockedGarment){ imgs.push(A.lockedGarment.image); clause += '\n\n'+((A.lockedGarment.kind==='outfit' && (meta.mode==='model'||meta.mode==='move')) ? outfitLockClause(meta) : GARMENT_LOCK_CLAUSE); }   // V5.1 — outfit vs single garment
+  if(A.lockedModel && (meta.mode==='model'||meta.mode==='move')){ imgs.push(A.lockedModel.image); clause += '\n\n'+modelLockClause(meta.model); }
+  if(A.lockedBackground && (meta.mode==='model'||meta.mode==='move') && !isCutoutMeta(meta)){ imgs.push(A.lockedBackground.image); clause += '\n\n'+BACKGROUND_LOCK_CLAUSE; }
+  if(A.refShoe && (meta.mode==='model'||meta.mode==='move')){ imgs.push(A.refShoe); clause += '\n\n'+FOOTWEAR_REF_CLAUSE; }
   return { imgs, clause };
 }
 // V4.3 — always-visible lock status bar (all modes). Shows every active lock with
 // a per-lock unlock button and a Clear-all-locks action, so a lock set in an
 // earlier session can't silently keep steering new renders.
 function renderLockBar(){
+  updateAngleNote();   // V5.4 — the angle note depends on whether a model is locked
   scheduleShootSave();
   const el=document.getElementById('lockBar'); if(!el) return;
   // V5.0 — say when a lock is DORMANT for the current mode / output so the bar
@@ -2744,7 +3334,12 @@ function loadImg(src){
 // V3.7 — pick the native generation resolution. Choose the smallest supported
 // tier whose long edge comfortably covers the target output so the final resize
 // only ever downsamples. 2K floor keeps even small/social outputs razor-sharp.
-function pickImageSize(spec){
+function pickImageSize(specOrMeta){
+  const meta = (specOrMeta && specOrMeta.spec) ? specOrMeta : null;
+  const spec = meta ? meta.spec : specOrMeta;
+  // V5.5 — stills always at the 4K tier when "Always render at 4K" is on (print master);
+  // Move frames keep the auto tier for speed.
+  if(S.master4k && !(meta && meta.mode==='move')) return '4K';
   const longEdge = spec ? Math.max(spec.width||0, spec.height||0) : 0;
   return longEdge > 2048 ? '4K' : '2K';
 }
@@ -3150,7 +3745,7 @@ function shootName(id){ const g=S.shoots.find(x=>x.id===id); return g?g.name:'';
 function captureSettings(){
   const v=id=>{ const el=document.getElementById(id); return el?el.value:''; };
   return {
-    cfg:{ spec:{...S.spec}, mode:S.mode, category:S.category, fit:S.fit, angle:S.angle, ageGroup:S.ageGroup, pose:S.pose, moveEngine:S.moveEngine,
+    cfg:{ spec:{...S.spec}, mode:S.mode, category:S.category, fit:S.fit, angle:S.angle, angles:[...S.angles], ageGroup:S.ageGroup, pose:S.pose, moveEngine:S.moveEngine,   // V5.4 — angles ride with the group
           bgColor:S.bgColor, bgColorLabel:S.bgColorLabel, naturalLight:S.naturalLight, gradient:S.gradient },
     form:{ styleName:v('styleName'), colorName:v('colorName'), colorCode:v('colorCode'), fabricContent:v('fabricContent'), fabric:v('fabric'), notes:v('notes'),
            moveMotion:v('moveMotion'), moveFrames:v('moveFrames'),
@@ -3177,7 +3772,8 @@ function applySettings(snap){
     S.pose=(c.pose && POSES.some(p=>p[0]===c.pose)) ? c.pose : 'natural';
     S.bgColor=c.bgColor||'#FFFFFF'; S.bgColorLabel=c.bgColorLabel||'White';
     S.naturalLight=!!c.naturalLight; S.gradient=!!c.gradient;
-    setMode(c.mode||'render'); setCategory(c.category||''); setFit(c.fit||''); setAngle(c.angle||'front');
+    setMode(c.mode||'render'); setCategory(c.category||''); setFit(c.fit||'');
+    S.angles=normAngles(Array.isArray(c.angles)?c.angles:[c.angle||'front']); S.angle=S.angles[0]; buildAngleButtons();   // V5.4
     if(c.moveEngine) setMoveEngine(c.moveEngine);
     buildPoseOptions(); buildAgeGroupButtons(); buildGenderOptions(f.mGender); buildAgeOptions(f.mAge);
     const nb=document.getElementById('naturalLightBtn'); if(nb) nb.classList.toggle('active',S.naturalLight);
@@ -3335,6 +3931,7 @@ function renderTray(){
           <button class="mini-btn" title="Redo" onclick="event.stopPropagation();redoRender('${r.id}')"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
           ${(r.meta.mode==='model'||r.meta.mode==='move')?`<button class="mini-btn" title="Lock this model" onclick="event.stopPropagation();lockModelById('${r.id}')"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>`:''}
           ${((r.meta.mode==='model'||r.meta.mode==='move')&&!r.transparent)?`<button class="mini-btn" title="Lock this background" onclick="event.stopPropagation();lockBackgroundById('${r.id}')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>`:''}
+          ${r.kind!=='video'?`<button class="mini-btn" title="Hi-Res export / enhance" onclick="event.stopPropagation();openHires('${r.id}')"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>`:''}
           ${r.kind!=='video'?`<button class="mini-btn" title="Recolour / colourways" onclick="event.stopPropagation();openRecolor('${r.id}')"><svg viewBox="0 0 24 24"><path d="M12 2.6S5.5 9.8 5.5 14a6.5 6.5 0 0 0 13 0c0-4.2-6.5-11.4-6.5-11.4z"/></svg></button>`:''}
           <button class="mini-btn" title="${(r.meta.mode==='model'||r.meta.mode==='move')?'Lock this outfit (top + pants + shoes)':'Lock this garment'}" onclick="event.stopPropagation();lockGarmentById('${r.id}')"><svg viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></button>
         </div>
@@ -3386,8 +3983,8 @@ function redoRender(id){ const r=findRender(id); if(!r)return; loadIntoForm(r); 
 let DB=null;
 function openDB(){
   return new Promise((res)=>{
-    const req=indexedDB.open('rd_style_studio',2);
-    req.onupgradeneeded=e=>{ const db=e.target.result; if(!db.objectStoreNames.contains('renders')) db.createObjectStore('renders',{keyPath:'id'}); if(!db.objectStoreNames.contains('shoots')) db.createObjectStore('shoots',{keyPath:'id'}); };
+    const req=indexedDB.open('rd_style_studio',3);
+    req.onupgradeneeded=e=>{ const db=e.target.result; if(!db.objectStoreNames.contains('renders')) db.createObjectStore('renders',{keyPath:'id'}); if(!db.objectStoreNames.contains('shoots')) db.createObjectStore('shoots',{keyPath:'id'}); if(!db.objectStoreNames.contains('masters')) db.createObjectStore('masters',{keyPath:'id'}); };   // V5.5 — masters
     req.onsuccess=e=>{ DB=e.target.result; res(); };
     req.onerror=()=>{ console.warn('IndexedDB unavailable'); res(); };
   });
@@ -3407,7 +4004,7 @@ function loadCatalog(){
 }
 function deleteRender(id){
   if(!confirm('Delete this render from the catalog?')) return;
-  if(DB){ const tx=DB.transaction('renders','readwrite'); tx.objectStore('renders').delete(id); }
+  if(DB){ const tx=DB.transaction('renders','readwrite'); tx.objectStore('renders').delete(id); deleteMaster(id); }
   S.catalog=S.catalog.filter(r=>r.id!==id);
   S.session=S.session.filter(r=>r.id!==id);
   if(S.current&&S.current.id===id){ S.current=null; document.getElementById('result').classList.add('hidden'); document.getElementById('infoBar').classList.add('hidden'); document.getElementById('placeholder').classList.remove('hidden'); }
@@ -3449,6 +4046,7 @@ function renderCatalog(){
           <button class="cact gh" title="View in Studio (settings unchanged)" onclick="openInStudio('${r.id}')"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
           <button class="cact gh" title="Load settings (keeps references &amp; locks)" onclick="loadSettingsById('${r.id}')"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></button>
           <button class="cact gh" title="Redo" onclick="redoRender('${r.id}')"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
+          ${r.kind!=='video'?`<button class="cact gh" title="Hi-Res export / enhance" onclick="openHires('${r.id}')"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>`:''}
           ${r.kind!=='video'?`<button class="cact gh" title="Recolour / colourways" onclick="openRecolor('${r.id}')"><svg viewBox="0 0 24 24"><path d="M12 2.6S5.5 9.8 5.5 14a6.5 6.5 0 0 0 13 0c0-4.2-6.5-11.4-6.5-11.4z"/></svg></button>`:''}
           ${(S.activeShootId && r.shootId!==S.activeShootId)?`<button class="cact gh" title="Add to active group" onclick="assignToActiveShoot('${r.id}')"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg></button>`:''}
           <button class="cact del" title="Delete" onclick="deleteRender('${r.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
@@ -3468,6 +4066,9 @@ function showSettings(){
   document.getElementById('geminiKeyInput').value=S.apiKey;
   document.getElementById('anthropicKeyInput').value=S.anthropicKey;
   document.getElementById('showTimerCheck').checked=S.showTimer;
+  const ps=document.getElementById('parallelSel'); if(ps) ps.value=String(S.parallel);   // V5.4
+  const m4=document.getElementById('master4kCheck'); if(m4) m4.checked=!!S.master4k;    // V5.5
+  const km=document.getElementById('keepMasterCheck'); if(km) km.checked=!!S.keepMaster;
   refreshClaudeNote();
   document.getElementById('settingsModal').classList.remove('hidden');
 }
@@ -3479,6 +4080,11 @@ function saveSettings(){
   localStorage.setItem('rd_gemini_key',S.apiKey);
   localStorage.setItem('rd_anthropic_key',S.anthropicKey);
   localStorage.setItem('rd_show_timer',S.showTimer?'true':'false');
+  const ps=document.getElementById('parallelSel'); if(ps){ S.parallel=clampInt(ps.value,1,4,2); localStorage.setItem('rd_parallel',String(S.parallel)); }   // V5.4
+  updateAngleNote();
+  const m4=document.getElementById('master4kCheck'); if(m4){ S.master4k=m4.checked; localStorage.setItem('rd_master_4k',S.master4k?'true':'false'); }   // V5.5
+  const km=document.getElementById('keepMasterCheck'); if(km){ S.keepMaster=km.checked; localStorage.setItem('rd_keep_master',S.keepMaster?'true':'false'); }
+  refreshSpecUI();
   updateKeyDot(); hideSettings(); toast('Settings saved');
 }
 function refreshClaudeNote(){
@@ -3621,23 +4227,25 @@ async function generateColorways(){
   const spec=base.meta.spec || { width:1200,height:1600,fit:'contain',bg:'transparent',format:'png',quality:0.92,dpi:300 };
   const gb=document.getElementById('cwGenBtn'), prog=document.getElementById('cwProgress');
   S._recoloring=true; if(gb) gb.disabled=true;
+  const baseMaster = await getMaster(base.id);   // V5.5
   let made=0, last=null;
   for(let i=0;i<swatches.length;i++){
     const s=swatches[i], ctx=buildColorContext(s.hex);
     if(prog) prog.textContent=`Rendering colourway ${i+1} of ${swatches.length}… (${s.name||ctx.pantone})`;
     try{
       const prompt=buildRecolorPrompt(base, s);
-      let image=await callGemini(prompt, base.meta, 0, [], false, [base.image]);
-      if(base.meta.mode==='render' || (base.meta.mode==='model' && base.transparent)){
+      const baseIn = baseMaster ? baseMaster.image : await flattenWhite(base.image);   // V5.5 — recolour from the hi-res master when there is one
+      let image=await callGemini(prompt, { ...base.meta, spec }, 0, [], false, [baseIn]);
+      const meta={ ...base.meta, colorName:(s.name||ctx.pantone), colorCode:'', targetColor:s.hex, notes:'' };
+      const master=await makeMaster(image, meta);   // V5.5
+      if(needsCutout(base.meta.mode, spec)){
         try{ image=await removeBg(image, base.meta.mode); }catch(e){ console.warn('BG removal failed',e); }
       }
-      const onModelScene=(base.meta.mode==='model' && !(spec.bg==='transparent' && spec.format!=='jpeg'));
-      image=await fitToSpec(image, spec, onModelScene ? (base.meta.backdrop&&base.meta.backdrop.color) : null);
-      const meta={ ...base.meta, colorName:(s.name||ctx.pantone), colorCode:'', targetColor:s.hex, notes:'' };
+      image=await fitToSpec(image, spec, sceneFill(base.meta.mode, spec, base.meta.backdrop));
       const transparent=((meta.mode==='render'||meta.mode==='model') && spec.format!=='jpeg' && spec.bg==='transparent');
-      const render={ id:crypto.randomUUID(), styleName:base.styleName, image, video:null, poster:null, kind:'image', ephemeral:false, meta, transparent, shootId:(S.activeShootId||base.shootId||null), timestamp:Date.now(), filename:buildFilename(base.styleName, meta) };
+      const render={ id:crypto.randomUUID(), styleName:base.styleName, image, video:null, poster:null, kind:'image', ephemeral:false, meta, transparent, shootId:(S.activeShootId||base.shootId||null), timestamp:Date.now(), filename:buildFilename(base.styleName, meta), masterW:master?master.width:0, masterH:master?master.height:0 };
       S.session=[render,...S.session].slice(0,12);
-      await saveToCatalog(render); last=render; made++; renderTray();
+      await saveToCatalog(render); if(master) await putMaster(render.id, master); last=render; made++; renderTray();
     }catch(err){
       const msg=(err&&err.message)||''; console.error('recolour failed',err);
       toast(`Colourway ${i+1} failed: ${msg.slice(0,80)}`,'err');
