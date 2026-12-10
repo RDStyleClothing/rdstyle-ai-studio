@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V5.6</title>
+<title>RD STYLE AI STUDIO — V5.7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -394,7 +394,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.6</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.7</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -658,6 +658,7 @@ select.select option{background:#0d0d0d}
               <option>Waffle</option><option>Ponte</option><option>Twill</option>
               <option>Satin</option><option>Lace</option><option>Velour</option>
               <option>Sherpa</option><option>Nylon</option>
+              <option>Rib Knit</option><option>Pointelle Rib</option><option>Cable Knit</option><option>Slub Jersey</option>
             </datalist>
             <div class="uz-hint" style="margin-top:7px">Type or pick — custom fabrics allowed (more groups still being confirmed)</div>
           </div>
@@ -1107,6 +1108,23 @@ select.select option{background:#0d0d0d}
 //     the locked-background clause no longer claims "HIGHEST PRIORITY" above
 //     the ladder, and the On-Model style line no longer hard-codes a "natural,
 //     relaxed pose" that fought the Pose bank.
+// =====================================================================
+// V5.7 — RENDER-QUALITY FIXES from user reports:
+// (1) KNIT STRUCTURE (56T467 pointelle + rib rendered as plain jersey): new
+//     materialFidelityClause() makes the reference authoritative for stitch /
+//     surface structure (rib, pointelle, cable, waffle, slub, marl, jacquard),
+//     keeps texture visible under prints, and names detected structures from the
+//     style / fabric / content / notes text. Fabric list gains Rib Knit, Pointelle
+//     Rib, Cable Knit, Slub Jersey.
+// (2) COLOUR DRIFT (oatmeal sweater rendered too yellow): with no Target Colour the
+//     reference image is now the colour authority (the name is a label only), a
+//     measured base colour is sampled from the reference (sampleRefColor ->
+//     meta.refColor), and every colour line carries a neutral ~5500K white-balance
+//     rule (no warm / backdrop tint). Natural Light no longer asks for "warm".
+// (3) SATIN ON 100% COTTON: the fibre content now drives the finish — natural
+//     fibres (cotton, wool, linen…) render MATTE with no sheen, overriding the
+//     Fabric Texture label; "Luxury catalog realism" replaced by a no-beautify line.
+//     Applied to stills, Move stills, the Claude rewrite and Recolour.
 // =====================================================================
 // V5.6 — FOOTWEAR REFERENCE MOVED UP: the Footwear Reference slot now sits in
 // Source Reference with the Top / Bottom / Full-Body / Outfit Layer slots (above
@@ -1873,12 +1891,78 @@ function buildColorContext(hex){
 }
 // Colour-accuracy line for the render prompt. A Target Colour (hex) gives an exact
 // colour + Pantone + descriptor; otherwise fall back to the colour name/code text.
+// V5.7 — neutral white balance + no warm drift (user report: an oatmeal sweater
+// rendered too yellow / peach vs the reference).
+const NEUTRAL_WB = "WHITE BALANCE (MANDATORY): neutral, daylight-balanced (~5500K) colour rendering — NO warm, yellow, orange, peach or pink cast on the garment, and no added saturation. Neither the backdrop colour, the scene nor the lighting may tint the garment's colour.";
 function colorAccuracyLine(meta, colorStr){
   const ctx = meta.targetColor ? buildColorContext(meta.targetColor) : null;
   if(ctx){
-    return `the target garment colour is ${ctx.descriptor} — hex ${ctx.hex}, RGB (${ctx.rgb}), nearest Pantone ${ctx.pantone}${colorStr?` (colorway ${colorStr})`:''}. Render this EXACT colour faithfully and uniformly across the whole garment, discarding any previous base colour and undertones (high-key lighting, soft folds, flat-surface colour matches the swatch).`;
+    return `the target garment colour is ${ctx.descriptor} — hex ${ctx.hex}, RGB (${ctx.rgb}), nearest Pantone ${ctx.pantone}${colorStr?` (colorway ${colorStr})`:''}. Render this EXACT colour faithfully and uniformly across the whole garment, discarding any previous base colour and undertones (soft folds, flat-surface colour matches the swatch). ${NEUTRAL_WB}`;
   }
-  return colorStr ? `the garment colorway is ${colorStr} — render this exact color faithfully and consistently across the whole garment.` : 'match the colorway named in the style.';
+  // V5.7 — no target hex: the REFERENCE photo is the colour authority, the name is only a label.
+  const meas = meta.refColor ? buildColorContext(meta.refColor) : null;
+  const measSat = meas ? rgbToHsl(...hexToRgb(meas.hex))[1] : 0;
+  const measDesc = meas ? (measSat<0.3 ? 'a low-saturation NEUTRAL (greige / stone family — not yellow, not peach)' : meas.descriptor) : '';
+  const measLine = meas ? ` Measured base colour of the reference garment ≈ ${measDesc}, hex ${meas.hex}, RGB (${meas.rgb}) — the rendered base colour must match this value (prints / motifs keep their own colours).` : '';
+  if(meta.hasRef){
+    return `the garment colour must match the SOURCE REFERENCE IMAGE exactly — the same hue, undertone, saturation and lightness as the garment in the reference${colorStr?` (colorway label "${colorStr}")`:''}. The reference is the colour authority; the colour name is only a label — do NOT reinterpret or "idealise" it (e.g. oatmeal, natural, ecru, cream, sand, stone, blush must NOT drift yellower, warmer, peachier or pinker than the reference).${measLine} ${NEUTRAL_WB}`;
+  }
+  return (colorStr ? `the garment colorway is ${colorStr} — render this exact color faithfully and consistently across the whole garment.` : 'match the colorway named in the style.') + ' ' + NEUTRAL_WB;
+}
+// V5.7 — sample the reference garment's base colour (median of the central area,
+// ignoring near-white background and near-black motif pixels). Used only when no
+// Target Colour is set. Returns '#RRGGBB' or null.
+async function sampleRefColor(src){
+  if(!src) return null;
+  try{
+    const im=await loadImg(src);
+    const N=96, c=document.createElement('canvas'); c.width=N; c.height=N;
+    const g=c.getContext('2d'); g.drawImage(im,0,0,N,N);
+    const d=g.getImageData(Math.round(N*0.25),Math.round(N*0.2),Math.round(N*0.5),Math.round(N*0.6)).data;
+    const R=[],G=[],B=[];
+    for(let i=0;i<d.length;i+=4){
+      if(d[i+3]<200) continue;
+      const l=(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])/255;
+      if(l>0.95||l<0.10) continue;
+      R.push(d[i]); G.push(d[i+1]); B.push(d[i+2]);
+    }
+    if(R.length<50) return null;
+    const med=a=>{ a.sort((x,y)=>x-y); return a[a.length>>1]; };
+    return '#'+[med(R),med(G),med(B)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+  }catch(e){ return null; }
+}
+// V5.7 — MATERIAL FIDELITY: stitch / surface structure from the reference, and a
+// finish (matte vs sheen) driven by the fibre content. Fixes: pointelle + rib knit
+// rendered as smooth jersey (56T467); a satin sheen on a 100% cotton garment.
+const STITCH_WORDS = [
+  [/pointelle|eyelet/i,'POINTELLE — rows of small open eyelet holes worked into the knit'],
+  [/\brib(bed|bing|s)?\b|\bribbed\b|rib knit/i,'RIB — distinct vertical rib wales (raised knit columns with recessed channels) running the full length of each panel'],
+  [/cable/i,'CABLE KNIT — raised twisted cable columns'],
+  [/waffle|thermal/i,'WAFFLE / THERMAL — a raised square grid texture'],
+  [/slub/i,'SLUB — irregular thick-and-thin yarn texture'],
+  [/marl|heather|melange/i,'MARL / HEATHER — mottled multi-tone yarn'],
+  [/jacquard|intarsia/i,'JACQUARD / INTARSIA — a knitted-in motif, not a print sitting on the surface'],
+  [/terry|french terry/i,'TERRY — looped back / matte knit surface'],
+  [/corduroy|cord\b/i,'CORDUROY — vertical cut-pile wales'],
+  [/waffle/i,'WAFFLE'],
+];
+const SHEEN_FIBRES = /\b(silk|satin|sateen|polyester|poly|nylon|polyamide|viscose|rayon|acetate|modal|lyocell|tencel|lurex|metallic|lam[eé]|elastane|spandex|leather|faux leather|pu|vinyl)\b/i;
+const MATTE_FIBRES = /\b(cotton|wool|linen|cashmere|merino|alpaca|mohair|hemp|acrylic|lambswool|angora)\b/i;
+function materialFidelityClause(meta){
+  const hay = `${meta.styleName||''} ${meta.fabric||''} ${meta.fabricContent||''} ${meta.notes||''}`;
+  const seen=[]; STITCH_WORDS.forEach(([re,txt])=>{ if(re.test(hay) && !seen.some(t=>t.startsWith(txt.split(' ')[0]))) seen.push(txt); });
+  const stitch = `KNIT / WEAVE STRUCTURE (MANDATORY — CHECK AT 100% ZOOM): the reference image(s) are AUTHORITATIVE for the fabric's surface structure. Reproduce every visible stitch and surface feature — rib wales, pointelle eyelets, cables, waffle, slub, marl/heather, jacquard or intarsia — at the same scale, spacing and direction, consistently across the body, sleeves, placket and trims. A printed motif sits ON TOP of that knit texture: keep the texture visible through and around the print. NEVER flatten a textured knit into smooth plain jersey, and never invent a texture the reference doesn't show. If the Fabric Texture label disagrees with the reference, FOLLOW THE REFERENCE.${seen.length?` THIS GARMENT'S STRUCTURE: ${seen.join('; ')} — it must be clearly legible in the render.`:''}`;
+  const content = meta.fabricContent||'';
+  const label = meta.fabric||'';
+  let finish;
+  if(content && MATTE_FIBRES.test(content) && !SHEEN_FIBRES.test(content)){
+    finish = `MATERIAL FINISH (MANDATORY): fibre content is ${content} — render a natural, MATTE ${(content.match(MATTE_FIBRES)||['natural-fibre'])[0].toLowerCase()} surface with a dry, soft hand: NO sheen, gloss, satin or silk luster, wet look, specular highlights or synthetic/plastic shine anywhere on the garment. The fibre content OVERRIDES the Fabric Texture label for finish${SHEEN_FIBRES.test(label)?` (the "${label}" label describes the weave only, at most a very faint low luster — never a satin shine)`:''}.`;
+  }else if(content && SHEEN_FIBRES.test(content)){
+    finish = `MATERIAL FINISH: fibre content is ${content} — match the exact level of sheen shown in the reference; do not exaggerate it.`;
+  }else{
+    finish = `MATERIAL FINISH: match the exact sheen level of the reference — if the reference fabric reads matte, the render is matte. Never add gloss, satin luster or synthetic shine the reference does not show.`;
+  }
+  return `${stitch}\n${finish}`;
 }
 // PROMPT BUILDERS  (render rules ported from SweaterVision)
 // =====================================================================
@@ -1934,7 +2018,7 @@ function backdropClause(meta){
     return `ON-MODEL SCENE (LOCKED BACKGROUND): place the model into the EXACT environment shown in the attached locked-background reference image — reproduce that same location, backdrop, surfaces, props, depth, perspective and colour so this shot matches the others in the set. ${ll} Do NOT substitute a plain studio sweep or a different location. The plate fixes the PLACE, not the crop: if its framing is too tight for the full figure, pull the camera back and naturally extend the same environment (more floor, wall, ceiling) so the model fits head to toe. No on-image text.`;
   }
   const light = bd.naturalLight
-    ? "LIGHTING: soft, natural daylight — gentle directional light from one side (like large diffused window light) with organic soft shadows and a natural falloff; warm and lifelike, not a flat studio strobe."
+    ? "LIGHTING: soft, natural daylight — gentle directional light from one side (like large diffused window light) with organic soft shadows and a natural falloff; lifelike, with neutral true-to-colour white balance (no warm cast on the garment), not a flat studio strobe."
     : "LIGHTING: even, professional high-key studio lighting — soft and clean with minimal shadows.";
   const grad = bd.gradient
     ? `BACKDROP: a ${name} (${bd.color}) seamless studio sweep finished with a smooth, subtle tonal gradient — slightly brighter behind the model, easing gently deeper toward the frame edges, like a professional photography backdrop. Smooth, no banding.`
@@ -2194,11 +2278,13 @@ ART DIRECTION: ${meta.notes || 'Follow the reference and category conventions cl
 ${refLine}
 CRITICAL RULES (ABSOLUTE COMPLIANCE — NO EXCEPTIONS):
 ${rules.filter(Boolean).map((r,i)=>`${i+1}. ${r}`).join('\n')}
-TEXTURE FIDELITY: render the weave/surface of ${meta.fabric} faithfully. COLOR ACCURACY: ${colorAccuracy} Luxury catalog realism throughout.`;
+${materialFidelityClause(meta)}
+COLOR ACCURACY: ${colorAccuracy}
+True-to-life catalog realism throughout — do not 'beautify' the fabric with added sheen, smoothing, saturation or warmth.`;   // V5.7
 }
 // Optional: rewrite art direction into a tighter prompt via Claude
 async function buildClaudePrompt(localPrompt, meta){
-  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
+  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Never drop the knit/weave structure rules (rib, pointelle, cable, etc.), the matte-vs-sheen finish rule, or the neutral white-balance / reference-colour rule. Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
   const user = `Garment: ${meta.category}; Fabric: ${meta.fabric}${meta.fabricContent?' ('+meta.fabricContent+')':''}; Fit: ${meta.fit}; Mode: ${meta.mode==='render'?'ghost mannequin transparent product shot':'on-model editorial'}; Style: ${meta.styleName}; Colorway: ${[meta.colorName,meta.colorCode].filter(Boolean).join(' / ')||'(as named)'}; Art direction: ${meta.notes||'(none)'}${hasLayers(meta)?`; Outfit layers (reference images attached, reproduce exactly): ${layerNames(meta).join(', ')}`:''}\n\nBase prompt to tighten:\n${localPrompt}`;
   const resp = await fetch('https://api.anthropic.com/v1/messages',{
     method:'POST',
@@ -2362,6 +2448,8 @@ function buildMetaFromSnap(snap, angle, assetsOverride){
 }
 // Runs ONE render from a meta and returns the stored render record (saved to the catalog).
 async function runRender(meta, shootId){
+  // V5.7 — measured reference colour (only when no Target Colour is set)
+  if(!meta.targetColor){ meta.refColor = await sampleRefColor(S.refFull||S.refTop||S.refBottom); }
   const veoMove = (meta.mode==='move' && meta.engine==='veo');
   let image, video=null, poster=null, kind='image', ephemeral=false, master=null;
   if(meta.mode==='move'){
@@ -3161,6 +3249,8 @@ ${angleClause(meta.angle)}
 ${poseClause(meta)}
 ${complementClause(meta)}${youthClause(meta.model)}
 ${refClause}${hasLayers(meta)?'\n'+layersClause(meta):''}
+${materialFidelityClause(meta)}
+COLOR ACCURACY: ${colorAccuracyLine(meta, colorStr)}
 ${SINGLE_SUBJECT_RULE}
 ${PROPORTION_RULE}
 ${dir}
@@ -4221,7 +4311,7 @@ function buildRecolorPrompt(base, swatch){
     ? 'Keep the pure flat #FFFFFF background and the ghost-mannequin presentation exactly as in the source image.'
     : 'Keep the SAME model (identical face, hair, body and pose), the same background, framing and lighting exactly as in the source image.';
   return `RECOLOUR TASK — a single source image is attached. Reproduce it EXACTLY, changing ONLY the colour of the ${cat}.
-KEEP IDENTICAL: garment type, construction, seams, stitching, collar, plackets, buttons, trims, pockets, pattern layout, drape, folds, proportions and framing. ${sceneRule}
+KEEP IDENTICAL: garment type, knit / weave surface structure (rib, pointelle, cables, slub etc.), matte vs sheen finish, construction, seams, stitching, collar, plackets, buttons, trims, pockets, pattern layout, drape, folds, proportions and framing. ${sceneRule}
 NEW GARMENT COLOUR: ${ctx.descriptor} — hex ${ctx.hex}, RGB (${ctx.rgb}), nearest Pantone ${ctx.pantone}${swatch.name?` ("${swatch.name}")`:''}.
 Apply this exact colour uniformly across the whole ${cat}, discarding the previous base colour and undertones entirely. High-key commercial lighting, soft fold shadows, flat-surface colour matches the swatch. Output a clean 3:4 portrait — no added tags, text, watermarks or logos.`;
 }
