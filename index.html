@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V5.7</title>
+<title>RD STYLE AI STUDIO — V5.9</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -141,6 +141,7 @@ select.select option{background:#0d0d0d}
 .batch-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .batch-opts select{width:100%}
 /* V5.3 — Outfit Layers (undershirt / jacket-layer / accessory) */
+#refSlotFit .ref-preview.small{max-width:48%}   /* V5.8 — keep the fit preview compact */
 .layer-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .layer-grid .sub-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ref-preview{position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);aspect-ratio:16/10}
@@ -394,7 +395,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.7</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.9</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -531,6 +532,17 @@ select.select option{background:#0d0d0d}
             <input type="file" id="refFileShoe" accept="image/*" class="hidden" onchange="handleRef(event,'shoe')"/>
           </div>
           <div class="note-box" id="shoeNote" style="margin-top:10px">Upload a shoe / footwear reference (a catalogue shot or flat) and the model wears <b>those exact shoes</b>. Applies to On-Model &amp; Move only.</div>
+        </div>
+        <div style="margin-top:14px" id="fitRefBlock">
+          <label class="sub-label">Fit Reference <span style="opacity:0.5">(optional — copies the fit / silhouette)</span></label>
+          <div id="refSlotFit" class="ref-slot">
+            <button class="upload-zone compact" onclick="document.getElementById('refFileFit').click()">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Add Fit Reference</span>
+            </button>
+            <input type="file" id="refFileFit" accept="image/*" class="hidden" onchange="handleRef(event,'fit')"/>
+          </div>
+          <div class="note-box" id="fitNote" style="margin-top:10px">Upload a photo that shows the <b>fit you want</b> — how loose or close it sits, shoulder placement, sleeve volume, length, crop, leg shape. The render copies <b>only the fit</b> from it; colour, fabric, print and details still come from your garment reference. Works in every mode and is more specific than the Fit Profile pill.</div>
         </div>
         <div class="note-box" id="refModeNote"></div>
         <div id="garmentLockPanel" style="margin-top:14px"></div>
@@ -1109,6 +1121,30 @@ select.select option{background:#0d0d0d}
 //     the ladder, and the On-Model style line no longer hard-codes a "natural,
 //     relaxed pose" that fought the Pose bank.
 // =====================================================================
+// V5.8 — FIT REFERENCE: a new optional upload under Source Reference
+// (S.refFit, refSlotFit) for a photo that shows the fit to copy — silhouette,
+// looseness, shoulder placement, sleeve / body length, crop, leg shape. Works in
+// every mode (ghost mannequin shapes the invisible form to it). fitRefClause()
+// copies ONLY the fit (never colour, fabric, details, garment type, person or
+// background) and outranks the Fit Profile pill. Attached last by lockExtras(),
+// enumerated last in the image manifest, named in the priority ladder, kept by
+// the Claude rewrite, carried by shoot groups / batch snapshots, FIT REF tag.
+// =====================================================================
+// V5.9 — LOCKED BACKGROUND COLOUR DRIFT: with a background locked, renders
+// were coming back with the scene re-tinted (pinker / warmer / darker than the
+// plate) so a set no longer matched. Two-part fix:
+// (1) PROMPT: backdropClause() and BACKGROUND_LOCK_CLAUSE now carry an explicit
+//     COLOUR FIDELITY rule — the backdrop's hue, saturation, brightness and
+//     white balance must match the plate exactly; no re-grading, no warm /
+//     pink / cool cast, no re-lighting, even when Natural Light is on.
+// (2) PIXELS: matchPlateTone() runs on every bgLocked On-Model still (and the
+//     Veo Move still) after Gemini returns and BEFORE the 4K master is kept. It
+//     measures the plate's dominant colour, finds the matching background
+//     pixels in the render, and shifts only those pixels (soft-weighted by how
+//     close they are to the background colour, capped at ±28 levels) back to
+//     the plate's tone — the garment, skin and hair are left alone. Skipped for
+//     Transparent cutouts and when the render's backdrop can't be found.
+// =====================================================================
 // V5.7 — RENDER-QUALITY FIXES from user reports:
 // (1) KNIT STRUCTURE (56T467 pointelle + rib rendered as plain jersey): new
 //     materialFidelityClause() makes the reference authoritative for stitch /
@@ -1305,11 +1341,12 @@ const REF_SLOTS = {
   under:  { slot:'refSlotUnder',  input:'refFileUnder',  label:'Undershirt' },
   layer:  { slot:'refSlotLayer',  input:'refFileLayer',  label:'Jacket / Layer' },
   acc:    { slot:'refSlotAcc',    input:'refFileAcc',    label:'Accessory' },
+  fit:    { slot:'refSlotFit',    input:'refFileFit',    label:'Fit Reference' },   // V5.8
 };
 const LAYER_SLOTS=['under','layer','acc'];
 function isMainRefSlot(which){ return which==='top'||which==='bottom'||which==='full'; }
-function refVal(which){ return which==='bottom' ? S.refBottom : which==='full' ? S.refFull : which==='shoe' ? S.refShoe : which==='under' ? S.refUnder : which==='layer' ? S.refLayer : which==='acc' ? S.refAcc : S.refTop; }
-function setRefVal(which,v){ if(which==='bottom') S.refBottom=v; else if(which==='full') S.refFull=v; else if(which==='shoe') S.refShoe=v; else if(which==='under') S.refUnder=v; else if(which==='layer') S.refLayer=v; else if(which==='acc') S.refAcc=v; else S.refTop=v; }
+function refVal(which){ return which==='fit' ? S.refFit : which==='bottom' ? S.refBottom : which==='full' ? S.refFull : which==='shoe' ? S.refShoe : which==='under' ? S.refUnder : which==='layer' ? S.refLayer : which==='acc' ? S.refAcc : S.refTop; }
+function setRefVal(which,v){ if(which==='fit') S.refFit=v; else if(which==='bottom') S.refBottom=v; else if(which==='full') S.refFull=v; else if(which==='shoe') S.refShoe=v; else if(which==='under') S.refUnder=v; else if(which==='layer') S.refLayer=v; else if(which==='acc') S.refAcc=v; else S.refTop=v; }
 const S = {
   apiKey:'', anthropicKey:'', showTimer:true,
   mode:'render', category:'', fit:'', angle:'front', angles:['front'], ageGroup:'', pose:'natural',
@@ -1318,6 +1355,7 @@ const S = {
   bgColor:'#FFFFFF', bgColorLabel:'White', naturalLight:false, gradient:false,
   targetColor:null,          // target garment colour hex (per-garment, not persisted)
   moveEngine:'veo',
+  refFit:null,               // V5.8 — fit / silhouette reference (copies fit only)
   refTop:null, refBottom:null, refFull:null, refShoe:null,   // garment references (any combination) + footwear reference (on-model/move)
   refUnder:null, refLayer:null, refAcc:null,                 // V5.3 — outfit layers: undershirt, jacket / layering piece, accessory (scarf etc.)
   lockedModel:null,        // { image, label, model } — reused as identity reference
@@ -1714,7 +1752,7 @@ function updateRefModeNote(){
 // existing preview). Handlers live on the persistent .ref-slot wrappers, not
 // the button that gets swapped out by showRefPreview()/clearRef().
 function initRefDnD(){
-  ['top','bottom','full','shoe',...LAYER_SLOTS].forEach(which=>{
+  ['top','bottom','full','shoe','fit',...LAYER_SLOTS].forEach(which=>{
     const cfg=REF_SLOTS[which];
     const slot=document.getElementById(cfg.slot); if(!slot) return;
     ['dragenter','dragover'].forEach(ev=>slot.addEventListener(ev,e=>{
@@ -2015,7 +2053,7 @@ function backdropClause(meta){
     const ll = (bd.naturalLight)
       ? "Keep the scene's own natural daylight direction and warmth."
       : "Keep the scene's own clean, professional lighting.";
-    return `ON-MODEL SCENE (LOCKED BACKGROUND): place the model into the EXACT environment shown in the attached locked-background reference image — reproduce that same location, backdrop, surfaces, props, depth, perspective and colour so this shot matches the others in the set. ${ll} Do NOT substitute a plain studio sweep or a different location. The plate fixes the PLACE, not the crop: if its framing is too tight for the full figure, pull the camera back and naturally extend the same environment (more floor, wall, ceiling) so the model fits head to toe. No on-image text.`;
+    return `ON-MODEL SCENE (LOCKED BACKGROUND): place the model into the EXACT environment shown in the attached locked-background reference image — reproduce that same location, backdrop, surfaces, props, depth, perspective and colour so this shot matches the others in the set. ${ll} COLOUR FIDELITY (CRITICAL): the background's colour must be IDENTICAL to the plate — same hue, same saturation, same brightness, same white balance. Do NOT re-grade, re-tint, warm up, cool down, pink-shift, darken or brighten the backdrop, and do NOT add a colour cast from the garment, the lighting or the mood; a neutral plate stays neutral. If placed side by side, the plate and this render's background must be indistinguishable in colour. Do NOT substitute a plain studio sweep or a different location. The plate fixes the PLACE, not the crop: if its framing is too tight for the full figure, pull the camera back and naturally extend the same environment (more floor, wall, ceiling) so the model fits head to toe. No on-image text.`;
   }
   const light = bd.naturalLight
     ? "LIGHTING: soft, natural daylight — gentle directional light from one side (like large diffused window light) with organic soft shadows and a natural falloff; lifelike, with neutral true-to-colour white balance (no warm cast on the garment), not a flat studio strobe."
@@ -2284,7 +2322,7 @@ True-to-life catalog realism throughout — do not 'beautify' the fabric with ad
 }
 // Optional: rewrite art direction into a tighter prompt via Claude
 async function buildClaudePrompt(localPrompt, meta){
-  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Never drop the knit/weave structure rules (rib, pointelle, cable, etc.), the matte-vs-sheen finish rule, or the neutral white-balance / reference-colour rule. Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
+  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Never drop the FIT REFERENCE rule when present, or the knit/weave structure rules (rib, pointelle, cable, etc.), the matte-vs-sheen finish rule, or the neutral white-balance / reference-colour rule. Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
   const user = `Garment: ${meta.category}; Fabric: ${meta.fabric}${meta.fabricContent?' ('+meta.fabricContent+')':''}; Fit: ${meta.fit}; Mode: ${meta.mode==='render'?'ghost mannequin transparent product shot':'on-model editorial'}; Style: ${meta.styleName}; Colorway: ${[meta.colorName,meta.colorCode].filter(Boolean).join(' / ')||'(as named)'}; Art direction: ${meta.notes||'(none)'}${hasLayers(meta)?`; Outfit layers (reference images attached, reproduce exactly): ${layerNames(meta).join(', ')}`:''}\n\nBase prompt to tighten:\n${localPrompt}`;
   const resp = await fetch('https://api.anthropic.com/v1/messages',{
     method:'POST',
@@ -2384,7 +2422,7 @@ function assetsFromSnap(snap){
   const r=(snap&&snap.refs)||{}, l=(snap&&snap.locks)||{};
   return {
     refTop: r.top || (l.top ? l.top.image : null), refBottom: r.bottom || (l.bottom ? l.bottom.image : null),
-    refFull: r.full||null, refShoe: r.shoe||null, refUnder: r.under||null, refLayer: r.layer||null, refAcc: r.acc||null,
+    refFull: r.full||null, refShoe: r.shoe||null, refFit: r.fit||null, refUnder: r.under||null, refLayer: r.layer||null, refAcc: r.acc||null,
     lockedModel: l.model||null, lockedGarment: l.garment||null, lockedBackground: l.background||null,
     lockedTop: l.top||null, lockedBottom: l.bottom||null,
   };
@@ -2422,6 +2460,7 @@ function buildMetaFromSnap(snap, angle, assetsOverride){
     notes:(f.notes||'').trim(),
     hasTopRef: !!A.refTop, hasBottomRef: !!A.refBottom, hasFullRef: !!A.refFull,
     hasShoeRef: !!(A.refShoe && usesModel),
+    hasFitRef: !!A.refFit,   // V5.8
     hasUnderRef: !!A.refUnder, hasLayerRef: !!A.refLayer, hasAccRef: !!A.refAcc,
     hasRef: !!(A.refTop||A.refBottom||A.refFull),
     bgLocked: !!(A.lockedBackground && usesModel),
@@ -2472,6 +2511,10 @@ async function runRender(meta, shootId){
     const manifest = buildImageManifest(meta);
     if(manifest) prompt = manifest + '\n' + PRIORITY_LADDER + '\n\n' + prompt;
     image = await callGemini(prompt, meta, 0, lockImgs);
+    if(meta.bgLocked && !isCutoutMeta(meta)){   // V5.9 — pull the backdrop back to the plate's exact tone
+      document.getElementById('procStep').textContent='Matching locked background colour…';
+      try{ image = await matchPlateTone(image, meta); }catch(e){ console.warn('Plate tone match failed',e); }
+    }
     master = await makeMaster(image, meta);   // V5.5 — keep the native 4K output before cutout / resize
     if(needsCutout(meta.mode, meta.spec)){
       document.getElementById('procStep').textContent='Extracting transparency…';
@@ -2920,7 +2963,7 @@ function showResult(render){
                : (rt&&rb) ? '<span class="tag dim">SET · TOP+BOTTOM</span>'
                : rb ? '<span class="tag dim">BOTTOM REF</span>'
                : rt ? '<span class="tag dim">TOP REF</span>' : '';
-  const shoeTag = render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '';
+  const shoeTag = (render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '') + (render.meta.hasFitRef ? '<span class="tag dim">FIT REF</span>' : '');   // V5.8
   const layerTag = hasLayers(render.meta) ? `<span class="tag dim">+ ${esc(layerNames(render.meta).join(' · ').toUpperCase())}</span>` : '';   // V5.3
   // V5.1 — which locks shaped this render
   const masterTag = render.masterW ? `<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">MASTER ${render.masterW}×${render.masterH}</span>` : (render.kind!=='video' && render.meta.mode!=='move' ? '<span class="tag dim" style="color:#fde68a;border-color:rgba(234,179,8,0.3)" title="Pre-V5.5 render — use Hi-Res → Enhance to create a 4K master">NO MASTER</span>' : '');   // V5.5
@@ -2976,7 +3019,7 @@ function modelLockClause(model){
 }
 function modelLockRefs(){ return S.lockedModel ? [S.lockedModel.image] : []; }
 function garmentLockRefs(){ return S.lockedGarment ? [S.lockedGarment.image] : []; }
-const BACKGROUND_LOCK_CLAUSE = `BACKGROUND / SCENE LOCK: One attached reference image is an EMPTY BACKGROUND PLATE — the location with no people in it. It is provided ONLY to fix the BACKGROUND and environment — reproduce its setting, location, backdrop, surfaces, props, depth, perspective, time of day, colour palette and lighting faithfully, so every shot shares the same place. It contributes NOTHING about the person or clothing: do NOT copy any body, face, pose, garment, accessory or footwear from it, and if any trace of a person or clothing remains in it, ignore it completely. The hero garment and the model are defined above and must be placed INTO this empty environment. This background must read as unmistakably the same location across every shot. The plate fixes the PLACE, not the crop: it does NOT limit how much of the model is shown — if its framing is too tight for a full-length figure, pull the camera back and naturally extend the same environment (more floor, wall, ceiling) so the model fits head to toe; the FRAMING rule outranks matching this plate's exact crop.`;
+const BACKGROUND_LOCK_CLAUSE = `BACKGROUND / SCENE LOCK: One attached reference image is an EMPTY BACKGROUND PLATE — the location with no people in it. It is provided ONLY to fix the BACKGROUND and environment — reproduce its setting, location, backdrop, surfaces, props, depth, perspective, time of day, colour palette and lighting faithfully, so every shot shares the same place. It contributes NOTHING about the person or clothing: do NOT copy any body, face, pose, garment, accessory or footwear from it, and if any trace of a person or clothing remains in it, ignore it completely. The hero garment and the model are defined above and must be placed INTO this empty environment. This background must read as unmistakably the same location across every shot. COLOUR FIDELITY (CRITICAL): keep the plate's EXACT colours — identical hue, saturation, brightness and white balance; never re-grade, re-tint, warm, cool, pink-shift, darken or brighten the background, and never let the garment's colour bleed or cast onto it. The plate fixes the PLACE, not the crop: it does NOT limit how much of the model is shown — if its framing is too tight for a full-length figure, pull the camera back and naturally extend the same environment (more floor, wall, ceiling) so the model fits head to toe; the FRAMING rule outranks matching this plate's exact crop.`;
 function backgroundLockRefs(){ return S.lockedBackground ? [S.lockedBackground.image] : []; }
 function isCutoutMeta(meta){ return !!(meta && meta.mode!=='render' && meta.spec && meta.spec.bg==='transparent' && meta.spec.format!=='jpeg'); }
 const GARMENT_LOCK_CLAUSE = `GARMENT LOCK: One attached reference image shows the EXACT garment to depict. Replicate this same physical product precisely — identical color/colorway, fabric, knit/weave, pattern, panel construction, seams, trims, buttons and proportions — even when shown from a different camera angle. Ignore any person, mannequin or background in that reference; copy only the garment. This must be the same item across every shot.`;
@@ -2990,6 +3033,11 @@ function outfitLockClause(meta){
   return `OUTFIT LOCK (ENTIRE WORN LOOK — SHOOT CONSTANT): One attached reference image shows the EXACT complete outfit the model must wear in this shot: the hero garment, AND the bottoms (trousers / jeans / skirt / shorts), AND the footwear, plus any visible layering pieces, belt or accessories. Reproduce EVERY one of these as the same physical items — identical type, colour/colorway, wash, fabric, knit/weave, pattern, fit, rise, length, hem, construction, trims and details — even from a different camera angle or pose. Do NOT swap, recolour, restyle, simplify or omit ANY piece: in particular the bottoms and the shoes must be the SAME ones seen in this image, never "neutral" or generic substitutes.${shoeNote} Take ONLY the clothing from this reference: ignore its person, face, pose, camera angle, crop, framing, lighting and background — those are set by the instructions above. This is one continuous photoshoot of a single outfit; every render must read as the same clothes on the same person.`;
 }
 // V4.4 — footwear reference. The model wears the EXACT shoes shown; copy only the footwear.
+// V5.8 — FIT REFERENCE: copies only the fit / silhouette from an extra image.
+function fitRefClause(meta){
+  const ghost = meta.mode==='render';
+  return `FIT REFERENCE (MANDATORY FOR FIT): One attached image is provided ONLY to show the FIT to reproduce. Copy from it exactly how the garment sits on the body: overall silhouette and volume, ease / looseness through the chest, waist and hips, shoulder seam placement (dropped vs set-in, shoulder width), sleeve volume, sleeve length and cuff position, body length and any crop, hem shape and where the hem falls, and for bottoms the rise, seat and thigh room, leg shape (skinny, slim, straight, tapered, wide, flare) and inseam / break. Do NOT copy anything else from this image: NOT its colour, fabric, knit or weave, print, pattern, trims, buttons, pockets, neckline, collar or other construction details, NOT its garment type, and NOT any person, body, face, pose, camera angle or background — those all come from the garment references and the instructions above. The selected Fit Profile ("${meta.fit||'—'}") is only a general label; where it and this fit reference differ, FOLLOW THE FIT REFERENCE.${ghost?' GHOST MANNEQUIN: shape the invisible form and the garment volume so the rendered garment shows this same fit.':' The model\'s sex, body and identity are NOT taken from this image.'}`;
+}
 const FOOTWEAR_REF_CLAUSE = `FOOTWEAR REFERENCE: One attached reference image shows the EXACT shoes / footwear the model must wear. Put these specific shoes on the model's feet — reproduce their type, silhouette, colour, material, sole and detailing faithfully. IGNORE any person, garment, mannequin or background in that image; copy ONLY the footwear, and do NOT substitute different shoes.`;
 // V4.3 — positional image manifest + single priority ladder. Enumerates every
 // attached reference in the EXACT order callGemini attaches them (source refs:
@@ -2998,7 +3046,7 @@ const FOOTWEAR_REF_CLAUSE = `FOOTWEAR REFERENCE: One attached reference image sh
 // model or the scene. The ladder replaces the scattered "HIGHEST PRIORITY" claims.
 const PRIORITY_LADDER = `INSTRUCTION PRIORITY — when any instructions or attached images conflict, the HIGHER rule always wins:
 1. MODEL SEX & IDENTITY: the person (sex, face, build, hair, skin) is set ONLY by the MODEL SEX instruction and the LOCKED MODEL IDENTITY image when present — NEVER by whoever is pictured wearing a garment.
-2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT (a LOCKED TOP / LOCKED BOTTOM is a shoot constant — the identical piece every render) and LOCKED GARMENT / LOCKED OUTFIT images; a LOCKED OUTFIT also fixes the bottoms and the shoes; the shoes come from the FOOTWEAR REFERENCE image when one is attached; OUTFIT LAYER images (undershirt, jacket / layer, accessory) fix those pieces exactly. Locked pieces are NEVER replaced by neutral or generic substitutes.
+2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT (a LOCKED TOP / LOCKED BOTTOM is a shoot constant — the identical piece every render) and LOCKED GARMENT / LOCKED OUTFIT images; a LOCKED OUTFIT also fixes the bottoms and the shoes; the shoes come from the FOOTWEAR REFERENCE image when one is attached; the FIT (silhouette, looseness, lengths, leg shape) comes from the FIT REFERENCE image when one is attached — never its colour, fabric or details; OUTFIT LAYER images (undershirt, jacket / layer, accessory) fix those pieces exactly. Locked pieces are NEVER replaced by neutral or generic substitutes.
 3. BACKGROUND / SCENE: from the LOCKED BACKGROUND image, or otherwise the backdrop spec.
 4. Camera angle, framing and art-direction notes.`;
 function buildImageManifest(meta){
@@ -3019,6 +3067,7 @@ function buildImageManifest(meta){
   if(A.lockedModel && usesModel) add('LOCKED MODEL IDENTITY — the exact person to reproduce (face, build, hair, skin, sex); copy ONLY the identity, and IGNORE its garment, pose, background and lighting.');
   if(A.lockedBackground && usesModel && !isCutoutMeta(meta)) add('LOCKED BACKGROUND — an EMPTY scene plate (no person); reproduce ONLY the setting. Never take any person, pose or clothing from this image.');
   if(A.refShoe && usesModel) add('FOOTWEAR REFERENCE — the exact shoes the model must wear; copy ONLY the footwear, ignore any person, garment or background shown in it.');
+  if(A.refFit) add('FIT REFERENCE — shows ONLY the fit / silhouette to reproduce (looseness, shoulder placement, sleeve and body length, crop, leg shape); never copy its colour, fabric, print, construction details, garment type, person or background.');   // V5.8
   if(!lines.length) return '';
   return `ATTACHED REFERENCE IMAGES — there ${n===1?'is 1 image':'are '+n+' images'}, in THIS exact order. Use each image ONLY for its stated role and never treat one as another:\n${lines.join('\n')}`;
 }
@@ -3030,6 +3079,7 @@ function lockExtras(meta){
   if(A.lockedModel && (meta.mode==='model'||meta.mode==='move')){ imgs.push(A.lockedModel.image); clause += '\n\n'+modelLockClause(meta.model); }
   if(A.lockedBackground && (meta.mode==='model'||meta.mode==='move') && !isCutoutMeta(meta)){ imgs.push(A.lockedBackground.image); clause += '\n\n'+BACKGROUND_LOCK_CLAUSE; }
   if(A.refShoe && (meta.mode==='model'||meta.mode==='move')){ imgs.push(A.refShoe); clause += '\n\n'+FOOTWEAR_REF_CLAUSE; }
+  if(A.refFit){ imgs.push(A.refFit); clause += '\n\n'+fitRefClause(meta); }   // V5.8 — all modes
   return { imgs, clause };
 }
 // V4.3 — always-visible lock status bar (all modes). Shows every active lock with
@@ -3126,6 +3176,61 @@ async function downscaleDataURL(src, max, q){
   ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,w,h);
   ctx.drawImage(scaledSource(im,w,h),0,0,w,h);
   return c.toDataURL('image/jpeg', (typeof q==='number'?q:0.9));
+}
+// V5.9 — LOCKED-BACKGROUND TONE MATCH. Gemini tends to re-grade a locked scene
+// (warmer / pinker / darker than the plate), so sets stop matching. This pass
+// measures the plate's dominant background colour (median of the empty plate),
+// finds the render's own backdrop pixels (those close to that colour) and
+// shifts ONLY them toward the plate tone. Each pixel is weighted by how close
+// it is to the render's measured backdrop colour, so garment, skin and hair
+// (far from the backdrop tone) are untouched. The shift is capped at ±28 levels
+// per channel; a larger measured gap means the scene is genuinely different
+// and the pass is skipped rather than painting over it.
+const PLATE_MATCH = { tolFull:22, tolZero:60, maxShift:28, minShift:1.5 };
+function medianColor(data, pick){
+  const r=[],g=[],b=[];
+  for(let i=0;i<data.length;i+=4){ if(data[i+3]<200) continue; if(pick && !pick(data[i],data[i+1],data[i+2])) continue; r.push(data[i]); g.push(data[i+1]); b.push(data[i+2]); }
+  if(r.length<50) return null;
+  const med=a=>{ a.sort((x,y)=>x-y); return a[a.length>>1]; };
+  return [med(r),med(g),med(b)];
+}
+async function matchPlateTone(image, meta){
+  const A=assetsOf(meta);
+  if(!(A.lockedBackground && A.lockedBackground.image)) return image;
+  // 1 — plate tone (small canvas is plenty for a median)
+  const plate=await loadImg(A.lockedBackground.image);
+  const pc=document.createElement('canvas'); pc.width=256; pc.height=Math.max(1,Math.round(256*plate.height/plate.width));
+  pc.getContext('2d').drawImage(plate,0,0,pc.width,pc.height);
+  const P=medianColor(pc.getContext('2d').getImageData(0,0,pc.width,pc.height).data);
+  if(!P) return image;
+  // 2 — render's own backdrop tone: pixels near the plate colour, measured on a thumbnail
+  const im=await loadImg(image);
+  const tc=document.createElement('canvas'); tc.width=256; tc.height=Math.max(1,Math.round(256*im.height/im.width));
+  tc.getContext('2d').drawImage(im,0,0,tc.width,tc.height);
+  const near=(r,g,b)=>Math.abs(r-P[0])+Math.abs(g-P[1])+Math.abs(b-P[2]) < 150;
+  const R=medianColor(tc.getContext('2d').getImageData(0,0,tc.width,tc.height).data, near);
+  if(!R){ console.info('Plate match: backdrop not found in render — skipped'); return image; }
+  const d=[P[0]-R[0], P[1]-R[1], P[2]-R[2]];
+  const big=Math.max(...d.map(Math.abs));
+  if(big<PLATE_MATCH.minShift) return image;                                // already matching
+  if(big>PLATE_MATCH.maxShift*2){ console.info('Plate match: scene differs too much ('+big+') — skipped'); return image; }
+  const sh=d.map(v=>Math.max(-PLATE_MATCH.maxShift, Math.min(PLATE_MATCH.maxShift, v)));
+  // 3 — apply, full resolution, weighted by distance from the render's backdrop colour
+  const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
+  const ctx=c.getContext('2d'); ctx.drawImage(im,0,0);
+  const id=ctx.getImageData(0,0,c.width,c.height), px=id.data;
+  const t0=PLATE_MATCH.tolFull, t1=PLATE_MATCH.tolZero, span=t1-t0;
+  for(let i=0;i<px.length;i+=4){
+    const dist=(Math.abs(px[i]-R[0])+Math.abs(px[i+1]-R[1])+Math.abs(px[i+2]-R[2]))/3;
+    if(dist>=t1) continue;
+    let w = dist<=t0 ? 1 : 1-(dist-t0)/span; w=w*w*(3-2*w);                 // smoothstep falloff
+    px[i]  =Math.max(0,Math.min(255,px[i]  +sh[0]*w));
+    px[i+1]=Math.max(0,Math.min(255,px[i+1]+sh[1]*w));
+    px[i+2]=Math.max(0,Math.min(255,px[i+2]+sh[2]*w));
+  }
+  ctx.putImageData(id,0,0);
+  console.info('Plate match: shifted backdrop by', sh.map(v=>Math.round(v)).join(','), 'toward plate', P.join(','));
+  return c.toDataURL('image/png');
 }
 function renderGarmentLock(){
   const el=document.getElementById('garmentLockPanel');
@@ -3271,7 +3376,8 @@ async function generateMoveVeo(meta){
   // generator can't confuse the garment photo for the locked model or background.
   const manifest = buildImageManifest(meta);
   if(manifest) stillPrompt = manifest + '\n' + PRIORITY_LADDER + '\n\n' + stillPrompt;
-  const still = await callGemini(stillPrompt, stillMeta, 0, lockImgs);
+  let still = await callGemini(stillPrompt, stillMeta, 0, lockImgs);
+  if(meta.bgLocked){ try{ still = await matchPlateTone(still, meta); }catch(e){ console.warn('Plate tone match failed',e); } }   // V5.9
   const poster = await fitToSpec(still, { ...meta.spec });
   // 2) Submit to Veo
   document.getElementById('procStep').textContent='Submitting to Veo…';
@@ -3847,7 +3953,7 @@ function captureSettings(){
            moveMotion:v('moveMotion'), moveFrames:v('moveFrames'),
            mGender:v('mGender'), mAge:v('mAge'), mEthnicity:v('mEthnicity'), mSkin:v('mSkin'), mHair:v('mHair') },
     targetColor:S.targetColor||null,
-    refs:{ top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe, under:S.refUnder, layer:S.refLayer, acc:S.refAcc },   // V5.3 — layers ride with the group
+    refs:{ fit:S.refFit, top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe, under:S.refUnder, layer:S.refLayer, acc:S.refAcc },   // V5.3 — layers ride with the group
     locks:{ model:S.lockedModel, garment:S.lockedGarment, background:S.lockedBackground, top:S.lockedTop, bottom:S.lockedBottom },   // V5.1 — top/bottom piece locks ride with the group
   };
 }
@@ -3883,7 +3989,7 @@ function applySettings(snap){
     S.lockedTop=l.top||null; S.lockedBottom=l.bottom||null;
     if(S.lockedGarment && !S.lockedGarment.kind) S.lockedGarment.kind='garment';
     const r=snap.refs||{};
-    ['top','bottom','full','shoe',...LAYER_SLOTS].forEach(w=>{
+    ['top','bottom','full','shoe','fit',...LAYER_SLOTS].forEach(w=>{
       const img = r[w] || (w==='top' && S.lockedTop ? S.lockedTop.image : w==='bottom' && S.lockedBottom ? S.lockedBottom.image : null);
       if(img){ setRefVal(w,img); showRefPreview(w); } else { setRefVal(w,null); clearRef(w); }
     });
