@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V6.0</title>
+<title>RD STYLE AI STUDIO — V6.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -402,7 +402,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.0</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.1</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -1142,6 +1142,27 @@ select.select option{background:#0d0d0d}
 // background) and outranks the Fit Profile pill. Attached last by lockExtras(),
 // enumerated last in the image manifest, named in the priority ladder, kept by
 // the Claude rewrite, carried by shoot groups / batch snapshots, FIT REF tag.
+// =====================================================================
+// V6.1 — NON-STANDARD GARMENTS COLLAPSING TO A BASIC TEE (79T143 report: an
+// asymmetric boat-neck, side-ruched, extended-cap-sleeve fitted knit top on a
+// dress form rendered as a plain boxy crew-neck tee, ignoring the fit ref).
+// (1) DESIGN FIDELITY: every garment-reference branch now names silhouette-level
+//     design (asymmetry, ruching / gathers / shirring / twists / drapes, sleeve
+//     type — cap, extended, dolman, drop — and body shape fitted vs boxy) and
+//     forbids "normalising" into the basic version of the category; the
+//     category label (T-Shirt etc.) is a filing label only.
+// (2) MANNEQUIN / DRESS-FORM REFS: the form is ignored, but the gathers, drape
+//     and fit the garment shows ON it are real design, not mannequin artefacts.
+// (3) MODEL LOCK CONTAMINATION: a model locked from an earlier render of the
+//     same style carried that render's (wrong) garment. MODEL_LOCK_CLAUSE now
+//     says its clothing is NOT the hero garment and must never be copied —
+//     neckline, sleeves, fit and shape come only from the garment refs.
+// (4) FIT REF = SOURCE PHOTO: when the Fit Reference is the same image as the
+//     garment reference, the duplicate (with its contradictory "don't copy the
+//     construction" role) is no longer sent; the garment ref is told it is also
+//     the fit authority. A distinct fit photo works as before, and the garment
+//     reference clause now points at it explicitly.
+// (5) Claude rewrite keeps the design-fidelity + fit rules.
 // =====================================================================
 // V6.0 — DETAIL SHOTS: new optional multi-image upload under Source Reference
 // (S.refDetails = [{image, note}], max 4, refSlotDetails) for close-ups and
@@ -2255,15 +2276,21 @@ function referenceClause(meta){
   const IGNORE_PERSON = " GARMENT-ONLY AUTHORITY (CRITICAL): this reference image is authoritative for the GARMENT ALONE. Completely IGNORE any person, model, mannequin, body, face, hands, skin, hair, build or pose shown wearing or near the garment in this image — do NOT copy the wearer and do NOT infer the model from it. The model's SEX, identity, age, ethnicity and appearance are defined ONLY by the MODEL SEX instruction, the model details and the model-identity lock below — NEVER by this garment reference. If the person in this garment reference differs in sex from the selected model, the selected model always wins.";
   const fullFirst = `The FIRST attached reference image shows the EXACT one-piece full-body garment to depict — reproduce its garment TYPE (dress, jumpsuit, or full-length piece), neckline/collar, sleeve/strap, bodice, waist, skirt/leg shape, length, closure, construction, seams, pattern, drape and color precisely. Do NOT split it into separate top and bottom garments, add pieces it does not have, or convert it into a different garment type.`;
   const outfitFirst = `The FIRST attached reference image shows a complete HEAD-TO-TOE styled look — reproduce the full outfit faithfully, keeping each visible garment's TYPE, color, fabric, construction and proportions. Keep it a coordinated multi-piece look; do NOT merge the pieces into one garment or substitute them.`;
-  const topFirst = `The FIRST attached reference image shows the EXACT TOP garment to depict — reproduce its garment TYPE, neckline/collar, sleeve length, closure (pullover vs buttoned placket), body length, hem, construction, seams, stripe/pattern, drape and color precisely. Do NOT turn it into a different garment type or add a collar, buttons, plackets, pockets or sleeves the reference does not have.`;
+  const topFirst = `The FIRST attached reference image shows the EXACT TOP garment to depict — reproduce its garment TYPE, neckline/collar (including any asymmetry), sleeve type and length, body shape, ruching / gathers / drape, closure (pullover vs buttoned placket), body length, hem, construction, seams, stripe/pattern, drape and color precisely. Do NOT turn it into a different garment type or add a collar, buttons, plackets, pockets or sleeves the reference does not have.`;
   const bottomFirst = `The FIRST attached reference image shows the EXACT BOTTOM garment to depict — reproduce its garment TYPE (trouser, jean, short, skirt, etc.), rise, waistband, leg/hem shape, length, construction, seams, pattern, drape and color precisely. Do NOT turn it into a different garment type or add a second layer of bottoms.`;
   const bottomSecond = bottomFirst.replace('The FIRST','The SECOND');
   const PIECE_LOCK = pieceLockClause(meta);   // V5.1
-  if(scope==='full') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${fullFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${IGNORE_PERSON}`;
-  if(scope==='outfit') return `REFERENCE LOOK (AUTHORITATIVE FOR GARMENTS — HIGHEST PRIORITY): ${outfitFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE.${IGNORE_PERSON}`;
-  if(scope==='top') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${topFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${PIECE_LOCK}${IGNORE_PERSON}`;
-  if(scope==='bottom') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${bottomFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${PIECE_LOCK}${IGNORE_PERSON}`;
-  return `REFERENCE GARMENTS (AUTHORITATIVE FOR GARMENTS — HIGHEST PRIORITY): TWO reference images are attached showing a coordinated top-and-bottom SET. ${topFirst} ${bottomSecond} Reproduce BOTH garments as the same physical pieces; do not merge them into one garment, swap their types, or substitute either piece. If a reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE.${PIECE_LOCK}${IGNORE_PERSON}`;
+  // V6.1 — design fidelity: never normalise a non-standard garment into the basic version of its category.
+  const A61=assetsOf(meta);
+  const fitSame=fitIsSource(A61);
+  const DESIGN = ` DESIGN FIDELITY (CRITICAL): reproduce the garment's SILHOUETTE-LEVEL DESIGN exactly as shown — any ASYMMETRY (asymmetric, off-centre, one-shoulder or slanted boat / bateau neckline, uneven hem), RUCHING, GATHERS, SHIRRING, TWISTS, DRAPES or pleats (where they sit and which way they pull), the SLEEVE TYPE (cap, extended-shoulder, dolman / kimono, dropped, set-in) and the BODY SHAPE (fitted / body-con / close to the body vs straight or boxy). These features ARE the design. NEVER "normalise" the garment into the basic, standard version of its category (e.g. a plain symmetric crew-neck boxy tee) — the GARMENT CATEGORY label (${meta.category||'—'}) is a filing label only and must not override what the reference shows. If the reference is photographed on a dress form or mannequin, IGNORE the form itself, but the gathers, drape and close fit the garment shows ON it are real garment design, not mannequin artefacts.`
+    + (fitSame ? ` FIT: this same reference image is ALSO the FIT REFERENCE — copy exactly how close or loose it sits, its shoulder and sleeve placement and its body length; it overrides the Fit Profile ("${meta.fit||'—'}") and the category's typical fit.`
+       : (A61.refFit ? ` FIT: a separate FIT REFERENCE image is attached (see below) — it defines how close or loose the garment sits and overrides the Fit Profile ("${meta.fit||'—'}") and the category's typical fit.` : ''));
+  if(scope==='full') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${fullFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${DESIGN}${IGNORE_PERSON}`;
+  if(scope==='outfit') return `REFERENCE LOOK (AUTHORITATIVE FOR GARMENTS — HIGHEST PRIORITY): ${outfitFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE.${DESIGN}${IGNORE_PERSON}`;
+  if(scope==='top') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${topFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${DESIGN}${PIECE_LOCK}${IGNORE_PERSON}`;
+  if(scope==='bottom') return `REFERENCE GARMENT (AUTHORITATIVE FOR GARMENT — HIGHEST PRIORITY): ${bottomFirst} If the reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE for garment type.${DESIGN}${PIECE_LOCK}${IGNORE_PERSON}`;
+  return `REFERENCE GARMENTS (AUTHORITATIVE FOR GARMENTS — HIGHEST PRIORITY): TWO reference images are attached showing a coordinated top-and-bottom SET. ${topFirst} ${bottomSecond} Reproduce BOTH garments as the same physical pieces; do not merge them into one garment, swap their types, or substitute either piece. If a reference and the GARMENT CATEGORY label disagree, FOLLOW THE REFERENCE.${DESIGN}${PIECE_LOCK}${IGNORE_PERSON}`;
 }
 // ---------- GHOST-MANNEQUIN SUBJECT (adapts to top / bottom / set / full / outfit) ----------
 function ghostMannequinStyle(scope, meta){
@@ -2396,7 +2423,7 @@ True-to-life catalog realism throughout — do not 'beautify' the fabric with ad
 }
 // Optional: rewrite art direction into a tighter prompt via Claude
 async function buildClaudePrompt(localPrompt, meta){
-  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Never drop the FIT REFERENCE rule or the DETAIL REFERENCE rule (exact construction details and their placement, e.g. a sleeve slit) when present, or the knit/weave structure rules (rib, pointelle, cable, etc.), the matte-vs-sheen finish rule, or the neutral white-balance / reference-colour rule. Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
+  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Never drop the DESIGN FIDELITY rule (asymmetry, ruching / gathers / drape, sleeve type, fitted vs boxy body — never normalise into a basic version of the category), the FIT REFERENCE rule or the DETAIL REFERENCE rule (exact construction details and their placement, e.g. a sleeve slit) when present, or the knit/weave structure rules (rib, pointelle, cable, etc.), the matte-vs-sheen finish rule, or the neutral white-balance / reference-colour rule. Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
   const user = `Garment: ${meta.category}; Fabric: ${meta.fabric}${meta.fabricContent?' ('+meta.fabricContent+')':''}; Fit: ${meta.fit}; Mode: ${meta.mode==='render'?'ghost mannequin transparent product shot':'on-model editorial'}; Style: ${meta.styleName}; Colorway: ${[meta.colorName,meta.colorCode].filter(Boolean).join(' / ')||'(as named)'}; Art direction: ${meta.notes||'(none)'}${meta.detailCount?`; Detail references attached (reproduce exactly, at the shown location): ${(meta.detailNotes||[]).map((t,i)=>t||('detail '+(i+1))).join(', ')}`:''}${hasLayers(meta)?`; Outfit layers (reference images attached, reproduce exactly): ${layerNames(meta).join(', ')}`:''}\n\nBase prompt to tighten:\n${localPrompt}`;
   const resp = await fetch('https://api.anthropic.com/v1/messages',{
     method:'POST',
@@ -3075,7 +3102,7 @@ function showResult(render){
 // garment + model stay identical while the motion is real video.
 // =====================================================================
 function veoAspect(spec){ return (spec && spec.width < spec.height) ? '9:16' : '16:9'; }
-const MODEL_LOCK_CLAUSE = `MODEL IDENTITY LOCK: One attached reference image is provided ONLY to fix the model's IDENTITY — reproduce this same individual precisely: identical face, bone structure, skin tone, hair colour and hairstyle, age and body type, so it reads as unmistakably the same person in every shot. Take NOTHING ELSE from this reference: IGNORE and DO NOT reuse its background, scene, location, lighting, pose, camera angle, crop or framing. In particular, if this reference is cropped (waist-up, half-body, close-up), that crop must NOT carry over — the new shot is framed ONLY by the FRAMING rule (full body head to toe unless the art direction says otherwise). The background, scene and lighting are set by the background / art-direction instructions above and MUST follow them, never this reference. Only the person's identity carries over — garment, pose, camera angle, framing, background and scene are all set by the instructions above. SCALE (CRITICAL): this reference may show the person at a different size, distance or crop than the new shot — reproduce the FACE and features, then RE-SCALE them to a natural head size for the full-length body in this shot (head about 1/7.5–1/8 of standing height). NEVER carry over the reference's head size, head-to-body ratio or crop scale; an enlarged or oversized head is a failure.`;
+const MODEL_LOCK_CLAUSE = `MODEL IDENTITY LOCK: One attached reference image is provided ONLY to fix the model's IDENTITY — reproduce this same individual precisely: identical face, bone structure, skin tone, hair colour and hairstyle, age and body type, so it reads as unmistakably the same person in every shot. Take NOTHING ELSE from this reference: IGNORE and DO NOT reuse its background, scene, location, lighting, pose, camera angle, crop or framing. In particular, if this reference is cropped (waist-up, half-body, close-up), that crop must NOT carry over — the new shot is framed ONLY by the FRAMING rule (full body head to toe unless the art direction says otherwise). The background, scene and lighting are set by the background / art-direction instructions above and MUST follow them, never this reference. Only the person's identity carries over — garment, pose, camera angle, framing, background and scene are all set by the instructions above. SCALE (CRITICAL): this reference may show the person at a different size, distance or crop than the new shot — reproduce the FACE and features, then RE-SCALE them to a natural head size for the full-length body in this shot (head about 1/7.5–1/8 of standing height). NEVER carry over the reference's head size, head-to-body ratio or crop scale; an enlarged or oversized head is a failure. CLOTHING IN THIS IDENTITY REFERENCE (CRITICAL): whatever the person wears in it is NOT the hero garment — even if it looks like the same kind of garment or came from an earlier render of this style, it may be WRONG. NEVER copy its neckline, sleeves, fit, length, shape, colour or construction; the hero garment comes ONLY from the garment reference image(s).`;
 // V4.2 — the model-identity lock, hardened with an explicit SEX lock so a locked
 // model's sex can't be overridden by the (often male) person in a garment product
 // photo. Appends a sex-specific line to MODEL_LOCK_CLAUSE based on the chosen Sex.
@@ -3110,6 +3137,8 @@ function outfitLockClause(meta){
 }
 // V4.4 — footwear reference. The model wears the EXACT shoes shown; copy only the footwear.
 // V5.8 — FIT REFERENCE: copies only the fit / silhouette from an extra image.
+// V6.1 — true when the Fit Reference is the very same image as a garment reference.
+function fitIsSource(A){ return !!(A && A.refFit && (A.refFit===A.refTop || A.refFit===A.refBottom || A.refFit===A.refFull)); }
 function fitRefClause(meta){
   const ghost = meta.mode==='render';
   return `FIT REFERENCE (MANDATORY FOR FIT): One attached image is provided ONLY to show the FIT to reproduce. Copy from it exactly how the garment sits on the body: overall silhouette and volume, ease / looseness through the chest, waist and hips, shoulder seam placement (dropped vs set-in, shoulder width), sleeve volume, sleeve length and cuff position, body length and any crop, hem shape and where the hem falls, and for bottoms the rise, seat and thigh room, leg shape (skinny, slim, straight, tapered, wide, flare) and inseam / break. Do NOT copy anything else from this image: NOT its colour, fabric, knit or weave, print, pattern, trims, buttons, pockets, neckline, collar or other construction details, NOT its garment type, and NOT any person, body, face, pose, camera angle or background — those all come from the garment references and the instructions above. The selected Fit Profile ("${meta.fit||'—'}") is only a general label; where it and this fit reference differ, FOLLOW THE FIT REFERENCE.${ghost?' GHOST MANNEQUIN: shape the invisible form and the garment volume so the rendered garment shows this same fit.':' The model\'s sex, body and identity are NOT taken from this image.'}`;
@@ -3151,7 +3180,7 @@ function buildImageManifest(meta){
   if(A.lockedBackground && usesModel && !isCutoutMeta(meta)) add('LOCKED BACKGROUND — an EMPTY scene plate (no person); reproduce ONLY the setting. Never take any person, pose or clothing from this image.');
   if(A.refShoe && usesModel) add('FOOTWEAR REFERENCE — the exact shoes the model must wear; copy ONLY the footwear, ignore any person, garment or background shown in it.');
   detailsFromMeta(meta).forEach((d,i,arr)=>add(`DETAIL REFERENCE ${i+1} of ${arr.length}${(d.note||'').trim()?` ("${(d.note||'').trim()}")`:''} — a close-up / alternate view of the SAME hero garment; copy the construction detail and its exact location on the garment; never show this image as an inset or separate object, ignore any hands, person or background in it.`));   // V6.0 — attached BEFORE the fit ref
-  if(A.refFit) add('FIT REFERENCE — shows ONLY the fit / silhouette to reproduce (looseness, shoulder placement, sleeve and body length, crop, leg shape); never copy its colour, fabric, print, construction details, garment type, person or background.');   // V5.8
+  if(A.refFit && !fitIsSource(A)) add('FIT REFERENCE — shows ONLY the fit / silhouette to reproduce (looseness, shoulder placement, sleeve and body length, crop, leg shape); never copy its colour, fabric, print, construction details, garment type, person or background.');   // V5.8
   if(!lines.length) return '';
   return `ATTACHED REFERENCE IMAGES — there ${n===1?'is 1 image':'are '+n+' images'}, in THIS exact order. Use each image ONLY for its stated role and never treat one as another:\n${lines.join('\n')}`;
 }
@@ -3164,7 +3193,7 @@ function lockExtras(meta){
   if(A.lockedBackground && (meta.mode==='model'||meta.mode==='move') && !isCutoutMeta(meta)){ imgs.push(A.lockedBackground.image); clause += '\n\n'+BACKGROUND_LOCK_CLAUSE; }
   if(A.refShoe && (meta.mode==='model'||meta.mode==='move')){ imgs.push(A.refShoe); clause += '\n\n'+FOOTWEAR_REF_CLAUSE; }
   const dets=detailsFromMeta(meta); if(dets.length){ dets.forEach(d=>imgs.push(d.image)); clause += '\n\n'+detailRefClause(meta, dets); }   // V6.0 — all modes, before fit (manifest order)
-  if(A.refFit){ imgs.push(A.refFit); clause += '\n\n'+fitRefClause(meta); }   // V5.8 — all modes
+  if(A.refFit && !fitIsSource(A)){ imgs.push(A.refFit); clause += '\n\n'+fitRefClause(meta); }   // V6.1 — same photo as the garment ref → handled in referenceClause   // V5.8 — all modes
   return { imgs, clause };
 }
 // V4.3 — always-visible lock status bar (all modes). Shows every active lock with
