@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V5.9</title>
+<title>RD STYLE AI STUDIO — V6.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -142,6 +142,13 @@ select.select option{background:#0d0d0d}
 .batch-opts select{width:100%}
 /* V5.3 — Outfit Layers (undershirt / jacket-layer / accessory) */
 #refSlotFit .ref-preview.small{max-width:48%}   /* V5.8 — keep the fit preview compact */
+/* V6.0 — DETAIL SHOTS: multi-image close-up / alternate-angle grid */
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.detail-card{display:flex;flex-direction:column;gap:6px}
+.detail-card .ref-preview{aspect-ratio:1/1}
+.detail-card .detail-num{position:absolute;left:8px;top:8px;background:rgba(0,0,0,0.7);color:#fff;font-size:9px;letter-spacing:0.12em;padding:3px 7px;border-radius:20px;font-weight:600}
+.detail-card input.detail-note{width:100%;font-size:11px;padding:7px 9px}
+.detail-add .upload-zone{height:100%;min-height:110px}
 .layer-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .layer-grid .sub-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ref-preview{position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);aspect-ratio:16/10}
@@ -395,7 +402,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V5.9</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.0</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -543,6 +550,12 @@ select.select option{background:#0d0d0d}
             <input type="file" id="refFileFit" accept="image/*" class="hidden" onchange="handleRef(event,'fit')"/>
           </div>
           <div class="note-box" id="fitNote" style="margin-top:10px">Upload a photo that shows the <b>fit you want</b> — how loose or close it sits, shoulder placement, sleeve volume, length, crop, leg shape. The render copies <b>only the fit</b> from it; colour, fabric, print and details still come from your garment reference. Works in every mode and is more specific than the Fit Profile pill.</div>
+        </div>
+        <div style="margin-top:14px" id="detailRefBlock">
+          <label class="sub-label">Detail Shots <span style="opacity:0.5">(optional — up to 4 close-ups / other angles)</span></label>
+          <div id="refSlotDetails" class="ref-slot"></div>
+          <input type="file" id="refFileDetails" accept="image/*" multiple class="hidden" onchange="handleDetailFiles(this.files); this.value='';"/>
+          <div class="note-box" id="detailNote" style="margin-top:10px">Add close-ups or other angles of the <b>same garment</b> to carry construction details into the render — e.g. a <b>sleeve slit</b>, back vent, pocket, zip, embroidery or a back yoke. Label each one (e.g. <i>"slit at left cuff"</i>) so the detail lands in the right place. Details show up whenever that part of the garment is visible from the camera angle. Works in every mode.</div>
         </div>
         <div class="note-box" id="refModeNote"></div>
         <div id="garmentLockPanel" style="margin-top:14px"></div>
@@ -1130,6 +1143,17 @@ select.select option{background:#0d0d0d}
 // enumerated last in the image manifest, named in the priority ladder, kept by
 // the Claude rewrite, carried by shoot groups / batch snapshots, FIT REF tag.
 // =====================================================================
+// V6.0 — DETAIL SHOTS: new optional multi-image upload under Source Reference
+// (S.refDetails = [{image, note}], max 4, refSlotDetails) for close-ups and
+// alternate angles of the SAME hero garment (sleeve slit, back vent, pocket,
+// zip, embroidery…). Each image takes a short location label. Images are
+// downscaled to 2048px JPEG on upload to keep requests lean. detailRefClause()
+// makes them authoritative for construction details + placement (never colour
+// or fabric over the source ref) and angle-aware (shown when visible, never
+// moved or mirrored). Attached after the fit ref by lockExtras(), enumerated in
+// the image manifest, named in the priority ladder, kept by the Claude
+// rewrite, carried by shoot groups / batch snapshots, DETAIL REF ×N tag.
+// =====================================================================
 // V5.9 — LOCKED BACKGROUND COLOUR DRIFT: with a background locked, renders
 // were coming back with the scene re-tinted (pinker / warmer / darker than the
 // plate) so a set no longer matched. Two-part fix:
@@ -1356,6 +1380,7 @@ const S = {
   targetColor:null,          // target garment colour hex (per-garment, not persisted)
   moveEngine:'veo',
   refFit:null,               // V5.8 — fit / silhouette reference (copies fit only)
+  refDetails:[],             // V6.0 — detail shots [{image, note}] — close-ups / other angles of the hero garment
   refTop:null, refBottom:null, refFull:null, refShoe:null,   // garment references (any combination) + footwear reference (on-model/move)
   refUnder:null, refLayer:null, refAcc:null,                 // V5.3 — outfit layers: undershirt, jacket / layering piece, accessory (scarf etc.)
   lockedModel:null,        // { image, label, model } — reused as identity reference
@@ -1409,6 +1434,7 @@ function init(){
   applyConfigDom();           // restore fabric + model fields (DOM must exist first)
   setMode(S.mode);            // sync section visibility to the restored mode
   wireConfigPersist();        // save settings whenever they change
+  renderDetailRefs();         // V6.0
   initRefDnD();               // enable drag-and-drop on the top / bottom / full-body reference slots
   if(S.refTop) showRefPreview('top');         // V5.1 — a locked Top / Bottom restores into its slot
   if(S.refBottom) showRefPreview('bottom');
@@ -1744,6 +1770,7 @@ function updateRefModeNote(){
   else if(lb) msg+=' <b>Bottom is LOCKED</b> — the same bottom is worn in every render; swap the Top per style.';
   else if(lt) msg+=' <b>Top is LOCKED</b> — the same top is worn in every render; swap the Bottom per style.';
   const lay=layerNames({ hasUnderRef:!!S.refUnder, hasLayerRef:!!S.refLayer, hasAccRef:!!S.refAcc });   // V5.3
+  if(S.refDetails.length) msg+=` <b>${S.refDetails.length} detail shot${S.refDetails.length===1?'':'s'}</b> — construction details carried into the render.`;   // V6.0
   if(lay.length) msg+=` <b>Outfit layers:</b> ${lay.join(' + ')} — styled with the hero piece and reproduced exactly.`;
   if(S.lockedGarment && S.lockedGarment.kind==='outfit') msg+=' <b>Outfit locked</b> — top, bottoms and shoes from the locked render are held in every On-Model / Move shot.';
   el.innerHTML=msg;
@@ -1772,6 +1799,13 @@ function initRefDnD(){
       processRefFile(file, which);
     });
   });
+  // V6.0 — Detail Shots accept several files in one drop.
+  const ds=document.getElementById('refSlotDetails');
+  if(ds){
+    ['dragenter','dragover'].forEach(ev=>ds.addEventListener(ev,e=>{ e.preventDefault(); e.stopPropagation(); if(e.dataTransfer) e.dataTransfer.dropEffect='copy'; ds.classList.add('drag-over'); }));
+    ds.addEventListener('dragleave',e=>{ e.preventDefault(); e.stopPropagation(); if(ds.contains(e.relatedTarget)) return; ds.classList.remove('drag-over'); });
+    ds.addEventListener('drop',e=>{ e.preventDefault(); e.stopPropagation(); ds.classList.remove('drag-over'); handleDetailFiles(e.dataTransfer && e.dataTransfer.files); });
+  }
   // Prevent a missed drop elsewhere from navigating the browser to the file.
   window.addEventListener('dragover',e=>{ e.preventDefault(); });
   window.addEventListener('drop',e=>{ e.preventDefault(); });
@@ -1845,6 +1879,46 @@ function persistPieceLocks(){
     else { localStorage.removeItem('rd_locked_bottom'); localStorage.removeItem('rd_locked_bottom_label'); }
   }catch(e){ toast('Piece locked for this session (too large to save offline)','err'); }
 }
+// V6.0 — DETAIL SHOTS (multi-image). Close-ups / alternate angles of the hero garment.
+const MAX_DETAILS=4;
+async function handleDetailFiles(files){
+  const list=[...(files||[])].filter(f=>/^image\//.test(f.type||''));
+  if(!list.length){ if(files&&files.length) toast('Please use image files','err'); return; }
+  const room=MAX_DETAILS-S.refDetails.length;
+  if(room<=0){ toast(`Up to ${MAX_DETAILS} detail shots — remove one first`,'err'); return; }
+  if(list.length>room) toast(`Only ${room} more detail shot${room===1?'':'s'} fit — extra files skipped`,'err');
+  for(const f of list.slice(0,room)){
+    try{
+      const raw=await new Promise((res,rej)=>{ const r=new FileReader(); r.onloadend=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f); });
+      const img=await downscaleDataURL(raw, 2048, 0.92);   // keep detail sharp but the request lean
+      S.refDetails.push({ image:img, note:'' });
+    }catch(e){ toast('Could not read '+f.name,'err'); }
+  }
+  renderDetailRefs(); updateRefModeNote(); scheduleShootSave();
+}
+function removeDetail(i){ S.refDetails.splice(i,1); renderDetailRefs(); updateRefModeNote(); scheduleShootSave(); }
+function setDetailNote(i,v){ if(S.refDetails[i]){ S.refDetails[i].note=String(v||'').slice(0,120); scheduleShootSave(); } }
+function renderDetailRefs(){
+  const el=document.getElementById('refSlotDetails'); if(!el) return;
+  const cards=S.refDetails.map((d,i)=>`
+    <div class="detail-card">
+      <div class="ref-preview small">
+        <img src="${d.image}" alt="Detail ${i+1}"/>
+        <span class="detail-num">DETAIL ${i+1}</span>
+        <button class="ref-x" title="Remove detail ${i+1}" onclick="removeDetail(${i})"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <input type="text" class="text-input detail-note" placeholder="What / where? e.g. slit at left cuff" value="${esc(d.note||'')}" oninput="setDetailNote(${i},this.value)"/>
+    </div>`).join('');
+  const add = S.refDetails.length<MAX_DETAILS ? `
+    <div class="detail-card detail-add">
+      <button class="upload-zone compact" onclick="document.getElementById('refFileDetails').click()">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>${S.refDetails.length?'Add Another':'Add Detail Shots'}</span>
+      </button>
+    </div>` : '';
+  el.innerHTML=`<div class="detail-grid">${cards}${add}</div>`;
+}
+function detailsFromMeta(meta){ const A=assetsOf(meta); return Array.isArray(A.refDetails) ? A.refDetails.filter(d=>d&&d.image) : []; }
 function clearRef(which){
   const cfg=REF_SLOTS[which];
   if(isPieceLocked(which)){ toast(`${cfg.label} is locked — unlock it first`,'err'); showRefPreview(which); return; }   // V5.1
@@ -2322,8 +2396,8 @@ True-to-life catalog realism throughout — do not 'beautify' the fabric with ad
 }
 // Optional: rewrite art direction into a tighter prompt via Claude
 async function buildClaudePrompt(localPrompt, meta){
-  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Never drop the FIT REFERENCE rule when present, or the knit/weave structure rules (rib, pointelle, cable, etc.), the matte-vs-sheen finish rule, or the neutral white-balance / reference-colour rule. Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
-  const user = `Garment: ${meta.category}; Fabric: ${meta.fabric}${meta.fabricContent?' ('+meta.fabricContent+')':''}; Fit: ${meta.fit}; Mode: ${meta.mode==='render'?'ghost mannequin transparent product shot':'on-model editorial'}; Style: ${meta.styleName}; Colorway: ${[meta.colorName,meta.colorCode].filter(Boolean).join(' / ')||'(as named)'}; Art direction: ${meta.notes||'(none)'}${hasLayers(meta)?`; Outfit layers (reference images attached, reproduce exactly): ${layerNames(meta).join(', ')}`:''}\n\nBase prompt to tighten:\n${localPrompt}`;
+  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Never drop the FIT REFERENCE rule or the DETAIL REFERENCE rule (exact construction details and their placement, e.g. a sleeve slit) when present, or the knit/weave structure rules (rib, pointelle, cable, etc.), the matte-vs-sheen finish rule, or the neutral white-balance / reference-colour rule. Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
+  const user = `Garment: ${meta.category}; Fabric: ${meta.fabric}${meta.fabricContent?' ('+meta.fabricContent+')':''}; Fit: ${meta.fit}; Mode: ${meta.mode==='render'?'ghost mannequin transparent product shot':'on-model editorial'}; Style: ${meta.styleName}; Colorway: ${[meta.colorName,meta.colorCode].filter(Boolean).join(' / ')||'(as named)'}; Art direction: ${meta.notes||'(none)'}${meta.detailCount?`; Detail references attached (reproduce exactly, at the shown location): ${(meta.detailNotes||[]).map((t,i)=>t||('detail '+(i+1))).join(', ')}`:''}${hasLayers(meta)?`; Outfit layers (reference images attached, reproduce exactly): ${layerNames(meta).join(', ')}`:''}\n\nBase prompt to tighten:\n${localPrompt}`;
   const resp = await fetch('https://api.anthropic.com/v1/messages',{
     method:'POST',
     headers:{'Content-Type':'application/json','x-api-key':S.anthropicKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
@@ -2422,7 +2496,7 @@ function assetsFromSnap(snap){
   const r=(snap&&snap.refs)||{}, l=(snap&&snap.locks)||{};
   return {
     refTop: r.top || (l.top ? l.top.image : null), refBottom: r.bottom || (l.bottom ? l.bottom.image : null),
-    refFull: r.full||null, refShoe: r.shoe||null, refFit: r.fit||null, refUnder: r.under||null, refLayer: r.layer||null, refAcc: r.acc||null,
+    refFull: r.full||null, refShoe: r.shoe||null, refFit: r.fit||null, refDetails: Array.isArray(r.details)?r.details:[], refUnder: r.under||null, refLayer: r.layer||null, refAcc: r.acc||null,
     lockedModel: l.model||null, lockedGarment: l.garment||null, lockedBackground: l.background||null,
     lockedTop: l.top||null, lockedBottom: l.bottom||null,
   };
@@ -2461,6 +2535,8 @@ function buildMetaFromSnap(snap, angle, assetsOverride){
     hasTopRef: !!A.refTop, hasBottomRef: !!A.refBottom, hasFullRef: !!A.refFull,
     hasShoeRef: !!(A.refShoe && usesModel),
     hasFitRef: !!A.refFit,   // V5.8
+    detailCount: (Array.isArray(A.refDetails)?A.refDetails.filter(d=>d&&d.image).length:0),   // V6.0
+    detailNotes: (Array.isArray(A.refDetails)?A.refDetails.filter(d=>d&&d.image).map(d=>(d.note||'').trim()):[]),
     hasUnderRef: !!A.refUnder, hasLayerRef: !!A.refLayer, hasAccRef: !!A.refAcc,
     hasRef: !!(A.refTop||A.refBottom||A.refFull),
     bgLocked: !!(A.lockedBackground && usesModel),
@@ -2963,7 +3039,7 @@ function showResult(render){
                : (rt&&rb) ? '<span class="tag dim">SET · TOP+BOTTOM</span>'
                : rb ? '<span class="tag dim">BOTTOM REF</span>'
                : rt ? '<span class="tag dim">TOP REF</span>' : '';
-  const shoeTag = (render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '') + (render.meta.hasFitRef ? '<span class="tag dim">FIT REF</span>' : '');   // V5.8
+  const shoeTag = (render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '') + (render.meta.hasFitRef ? '<span class="tag dim">FIT REF</span>' : '') + (render.meta.detailCount ? `<span class="tag dim">DETAIL REF ×${render.meta.detailCount}</span>` : '');   // V5.8 / V6.0
   const layerTag = hasLayers(render.meta) ? `<span class="tag dim">+ ${esc(layerNames(render.meta).join(' · ').toUpperCase())}</span>` : '';   // V5.3
   // V5.1 — which locks shaped this render
   const masterTag = render.masterW ? `<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">MASTER ${render.masterW}×${render.masterH}</span>` : (render.kind!=='video' && render.meta.mode!=='move' ? '<span class="tag dim" style="color:#fde68a;border-color:rgba(234,179,8,0.3)" title="Pre-V5.5 render — use Hi-Res → Enhance to create a 4K master">NO MASTER</span>' : '');   // V5.5
@@ -3038,6 +3114,13 @@ function fitRefClause(meta){
   const ghost = meta.mode==='render';
   return `FIT REFERENCE (MANDATORY FOR FIT): One attached image is provided ONLY to show the FIT to reproduce. Copy from it exactly how the garment sits on the body: overall silhouette and volume, ease / looseness through the chest, waist and hips, shoulder seam placement (dropped vs set-in, shoulder width), sleeve volume, sleeve length and cuff position, body length and any crop, hem shape and where the hem falls, and for bottoms the rise, seat and thigh room, leg shape (skinny, slim, straight, tapered, wide, flare) and inseam / break. Do NOT copy anything else from this image: NOT its colour, fabric, knit or weave, print, pattern, trims, buttons, pockets, neckline, collar or other construction details, NOT its garment type, and NOT any person, body, face, pose, camera angle or background — those all come from the garment references and the instructions above. The selected Fit Profile ("${meta.fit||'—'}") is only a general label; where it and this fit reference differ, FOLLOW THE FIT REFERENCE.${ghost?' GHOST MANNEQUIN: shape the invisible form and the garment volume so the rendered garment shows this same fit.':' The model\'s sex, body and identity are NOT taken from this image.'}`;
 }
+// V6.0 — DETAIL SHOTS: close-ups / alternate angles of the SAME hero garment.
+function detailRefClause(meta, details){
+  const n=details.length;
+  const list=details.map((d,i)=>`DETAIL ${i+1}${(d.note||'').trim()?` = "${(d.note||'').trim()}"`:''}`).join('; ');
+  const ang = (meta.mode==='render') ? 'front' : (meta.angle||'front');
+  return `DETAIL REFERENCES (MANDATORY CONSTRUCTION DETAILS): ${n===1?'One attached image is a close-up / alternate view':n+' attached images are close-ups / alternate views'} of the SAME hero garment, provided to show construction details that the main garment reference may not show clearly (${list}). Reproduce every detail shown EXACTLY as a real part of the garment: its type (e.g. slit / vent, pocket, zip, placket, pleat, dart, seam, embroidery, patch, trim, hardware), its EXACT LOCATION on the garment (which sleeve or side, front vs back, height and position — "left" / "right" in the labels mean the WEARER's left / right), its size and length, shape, edge finishing, stitching and any buttons or trims. Whenever that part of the garment is visible from the current camera angle (${ang}), the detail MUST be clearly visible and correct; never move it, mirror it, duplicate it onto the other side, simplify it or omit it. Do NOT force a detail into view where it would not physically be visible from this angle (e.g. a back vent in a front view), and do NOT invent extra details that are not in the references. Colour, colorway and overall fabric still come from the SOURCE GARMENT reference — detail images refine construction only. Ignore any person, hands, hanger, table, ruler or background in the detail images, and NEVER show a detail image as a separate inset, swatch, floating piece or second garment in the render.`;
+}
 const FOOTWEAR_REF_CLAUSE = `FOOTWEAR REFERENCE: One attached reference image shows the EXACT shoes / footwear the model must wear. Put these specific shoes on the model's feet — reproduce their type, silhouette, colour, material, sole and detailing faithfully. IGNORE any person, garment, mannequin or background in that image; copy ONLY the footwear, and do NOT substitute different shoes.`;
 // V4.3 — positional image manifest + single priority ladder. Enumerates every
 // attached reference in the EXACT order callGemini attaches them (source refs:
@@ -3046,7 +3129,7 @@ const FOOTWEAR_REF_CLAUSE = `FOOTWEAR REFERENCE: One attached reference image sh
 // model or the scene. The ladder replaces the scattered "HIGHEST PRIORITY" claims.
 const PRIORITY_LADDER = `INSTRUCTION PRIORITY — when any instructions or attached images conflict, the HIGHER rule always wins:
 1. MODEL SEX & IDENTITY: the person (sex, face, build, hair, skin) is set ONLY by the MODEL SEX instruction and the LOCKED MODEL IDENTITY image when present — NEVER by whoever is pictured wearing a garment.
-2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT (a LOCKED TOP / LOCKED BOTTOM is a shoot constant — the identical piece every render) and LOCKED GARMENT / LOCKED OUTFIT images; a LOCKED OUTFIT also fixes the bottoms and the shoes; the shoes come from the FOOTWEAR REFERENCE image when one is attached; the FIT (silhouette, looseness, lengths, leg shape) comes from the FIT REFERENCE image when one is attached — never its colour, fabric or details; OUTFIT LAYER images (undershirt, jacket / layer, accessory) fix those pieces exactly. Locked pieces are NEVER replaced by neutral or generic substitutes.
+2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT (a LOCKED TOP / LOCKED BOTTOM is a shoot constant — the identical piece every render) and LOCKED GARMENT / LOCKED OUTFIT images; a LOCKED OUTFIT also fixes the bottoms and the shoes; the shoes come from the FOOTWEAR REFERENCE image when one is attached; the FIT (silhouette, looseness, lengths, leg shape) comes from the FIT REFERENCE image when one is attached — never its colour, fabric or details; construction details and their exact placement (slits, vents, pockets, zips, trims) come from the DETAIL REFERENCE images when attached; OUTFIT LAYER images (undershirt, jacket / layer, accessory) fix those pieces exactly. Locked pieces are NEVER replaced by neutral or generic substitutes.
 3. BACKGROUND / SCENE: from the LOCKED BACKGROUND image, or otherwise the backdrop spec.
 4. Camera angle, framing and art-direction notes.`;
 function buildImageManifest(meta){
@@ -3067,6 +3150,7 @@ function buildImageManifest(meta){
   if(A.lockedModel && usesModel) add('LOCKED MODEL IDENTITY — the exact person to reproduce (face, build, hair, skin, sex); copy ONLY the identity, and IGNORE its garment, pose, background and lighting.');
   if(A.lockedBackground && usesModel && !isCutoutMeta(meta)) add('LOCKED BACKGROUND — an EMPTY scene plate (no person); reproduce ONLY the setting. Never take any person, pose or clothing from this image.');
   if(A.refShoe && usesModel) add('FOOTWEAR REFERENCE — the exact shoes the model must wear; copy ONLY the footwear, ignore any person, garment or background shown in it.');
+  detailsFromMeta(meta).forEach((d,i,arr)=>add(`DETAIL REFERENCE ${i+1} of ${arr.length}${(d.note||'').trim()?` ("${(d.note||'').trim()}")`:''} — a close-up / alternate view of the SAME hero garment; copy the construction detail and its exact location on the garment; never show this image as an inset or separate object, ignore any hands, person or background in it.`));   // V6.0 — attached BEFORE the fit ref
   if(A.refFit) add('FIT REFERENCE — shows ONLY the fit / silhouette to reproduce (looseness, shoulder placement, sleeve and body length, crop, leg shape); never copy its colour, fabric, print, construction details, garment type, person or background.');   // V5.8
   if(!lines.length) return '';
   return `ATTACHED REFERENCE IMAGES — there ${n===1?'is 1 image':'are '+n+' images'}, in THIS exact order. Use each image ONLY for its stated role and never treat one as another:\n${lines.join('\n')}`;
@@ -3079,6 +3163,7 @@ function lockExtras(meta){
   if(A.lockedModel && (meta.mode==='model'||meta.mode==='move')){ imgs.push(A.lockedModel.image); clause += '\n\n'+modelLockClause(meta.model); }
   if(A.lockedBackground && (meta.mode==='model'||meta.mode==='move') && !isCutoutMeta(meta)){ imgs.push(A.lockedBackground.image); clause += '\n\n'+BACKGROUND_LOCK_CLAUSE; }
   if(A.refShoe && (meta.mode==='model'||meta.mode==='move')){ imgs.push(A.refShoe); clause += '\n\n'+FOOTWEAR_REF_CLAUSE; }
+  const dets=detailsFromMeta(meta); if(dets.length){ dets.forEach(d=>imgs.push(d.image)); clause += '\n\n'+detailRefClause(meta, dets); }   // V6.0 — all modes, before fit (manifest order)
   if(A.refFit){ imgs.push(A.refFit); clause += '\n\n'+fitRefClause(meta); }   // V5.8 — all modes
   return { imgs, clause };
 }
@@ -3953,7 +4038,7 @@ function captureSettings(){
            moveMotion:v('moveMotion'), moveFrames:v('moveFrames'),
            mGender:v('mGender'), mAge:v('mAge'), mEthnicity:v('mEthnicity'), mSkin:v('mSkin'), mHair:v('mHair') },
     targetColor:S.targetColor||null,
-    refs:{ fit:S.refFit, top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe, under:S.refUnder, layer:S.refLayer, acc:S.refAcc },   // V5.3 — layers ride with the group
+    refs:{ fit:S.refFit, details:S.refDetails.map(d=>({image:d.image, note:d.note||''})), top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe, under:S.refUnder, layer:S.refLayer, acc:S.refAcc },   // V5.3 — layers ride with the group
     locks:{ model:S.lockedModel, garment:S.lockedGarment, background:S.lockedBackground, top:S.lockedTop, bottom:S.lockedBottom },   // V5.1 — top/bottom piece locks ride with the group
   };
 }
@@ -3993,6 +4078,7 @@ function applySettings(snap){
       const img = r[w] || (w==='top' && S.lockedTop ? S.lockedTop.image : w==='bottom' && S.lockedBottom ? S.lockedBottom.image : null);
       if(img){ setRefVal(w,img); showRefPreview(w); } else { setRefVal(w,null); clearRef(w); }
     });
+    S.refDetails = Array.isArray(r.details) ? r.details.filter(d=>d&&d.image).map(d=>({image:d.image, note:d.note||''})) : []; renderDetailRefs();   // V6.0
     updateRefModeNote();
     writeLocksToStorage();
     renderModelLock(); renderGarmentLock(); renderBackgroundLock();
