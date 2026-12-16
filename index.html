@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V6.1</title>
+<title>RD STYLE AI STUDIO — V6.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -402,7 +402,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.1</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.2</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -603,11 +603,16 @@ select.select option{background:#0d0d0d}
             <label class="sub-label">Skin Tone</label>
             <input type="text" class="text-input" id="mSkin" placeholder="e.g. Warm Olive"/>
           </div>
-          <div style="grid-column:span 2">
+          <div>
             <label class="sub-label">Hair Color</label>
             <input type="text" class="text-input" id="mHair" placeholder="e.g. Chestnut Brown"/>
           </div>
+          <div>
+            <label class="sub-label">Model Height <span style="opacity:0.5">(sets pant length)</span></label>
+            <select class="select" id="mHeight"></select>   <!-- V6.2 -->
+          </div>
         </div>
+        <div class="note-box" id="heightNote" style="margin-top:10px"><b>Height</b> scales the figure so trouser inseam, hem break and sleeve length read true to size — pick the stature your fit sample was graded for (e.g. a 6'1" menswear fit model) rather than leaving it to chance.</div>
         <div style="margin-top:16px">
           <label class="sub-label">Camera Angles <span style="opacity:0.5">(select one or more)</span></label>
           <div class="pill-row" id="angleGroup"></div>
@@ -1143,6 +1148,14 @@ select.select option{background:#0d0d0d}
 // enumerated last in the image manifest, named in the priority ladder, kept by
 // the Claude rewrite, carried by shoot groups / batch snapshots, FIT REF tag.
 // =====================================================================
+// V6.2 — MODEL HEIGHT: new "Model Height" select in Model Configuration (3'6"
+// to 6'8", ft/in + cm, blank = unspecified). heightClause() tells the renderer
+// the model's exact stature and that it governs garment lengths — trouser
+// inseam / hem break at the shoe, sleeve to the wrist, jacket / dress length —
+// fixing pants that rendered too short or pooling. Rides in meta.model.height
+// (On-Model + Move prompts), persists in rd_config, shoot-group settings and
+// Redo, and travels with a locked model's metadata.
+// =====================================================================
 // V6.1 — NON-STANDARD GARMENTS COLLAPSING TO A BASIC TEE (79T143 report: an
 // asymmetric boat-neck, side-ruched, extended-cap-sleeve fitted knit top on a
 // dress form rendered as a plain boxy crew-neck tee, ignoring the fit ref).
@@ -1445,6 +1458,7 @@ function init(){
   buildAgeGroupButtons();
   buildGenderOptions();
   buildAgeOptions();
+  buildHeightOptions();       // V6.2 — must exist before applyConfigDom() restores the saved height
   buildPoseOptions();
   buildArtCues();
   buildBackdropSwatches();
@@ -1488,6 +1502,7 @@ function saveConfig(){
         ethnicity:(document.getElementById('mEthnicity')||{}).value,
         skin:(document.getElementById('mSkin')||{}).value,
         hair:(document.getElementById('mHair')||{}).value,
+        height:(document.getElementById('mHeight')||{}).value,   // V6.2
       }
     };
     localStorage.setItem('rd_config', JSON.stringify(cfg));
@@ -1517,7 +1532,7 @@ function applyConfigDom(){
   const cfg=S._pendingCfg; if(!cfg) return;
   if(cfg.fabric){ const f=document.getElementById('fabric'); if(f) f.value=cfg.fabric; }
   if(cfg.model){
-    const map={mGender:'gender',mAge:'age',mEthnicity:'ethnicity',mSkin:'skin',mHair:'hair'};
+    const map={mGender:'gender',mAge:'age',mEthnicity:'ethnicity',mSkin:'skin',mHair:'hair',mHeight:'height'};   // V6.2
     for(const id in map){ const el=document.getElementById(id); if(el && cfg.model[map[id]]!=null) el.value=cfg.model[map[id]]; }
   }
   const nb=document.getElementById('naturalLightBtn'); if(nb) nb.classList.toggle('active',!!S.naturalLight);
@@ -1526,7 +1541,7 @@ function applyConfigDom(){
   delete S._pendingCfg;
 }
 function wireConfigPersist(){
-  ['fabric','mGender','mAge','mEthnicity','mSkin','mHair'].forEach(id=>{
+  ['fabric','mGender','mAge','mEthnicity','mSkin','mHair','mHeight'].forEach(id=>{   // V6.2
     const el=document.getElementById(id); if(el) el.addEventListener('change', saveConfig);
   });
 }
@@ -1602,6 +1617,29 @@ function buildAgeOptions(preferred){
   const dflt=S.ageGroup==='adult'?'25-30':opts[0];
   const want=(preferred && opts.includes(preferred))?preferred:dflt;
   sel.innerHTML=opts.map(o=>`<option${o===want?' selected':''}>${o}</option>`).join('');
+}
+// V6.2 — MODEL HEIGHT. A fixed ladder of statures (ft/in + cm) so trouser
+// inseam / hem break and sleeve length render true to the fit sample's grade.
+// Blank = "unspecified" (prompt falls back to a natural average build).
+// The value is stored as the display string (e.g. 6'1" (185 cm)) and rides in
+// meta.model.height with the render, the shoot group and the locked model.
+function heightOptions(){
+  const out=[];
+  for(let inches=42; inches<=80; inches++){           // 3'6" → 6'8"
+    const ft=Math.floor(inches/12), inch=inches%12, cm=Math.round(inches*2.54);
+    out.push(`${ft}'${inch}" (${cm} cm)`);
+  }
+  return out;
+}
+function buildHeightOptions(preferred){
+  const sel=document.getElementById('mHeight'); if(!sel) return;
+  const want=preferred||sel.value||'';
+  sel.innerHTML='<option value="">Unspecified</option>'+heightOptions().map(o=>`<option${o===want?' selected':''}>${o}</option>`).join('');
+}
+function heightClause(model){
+  const h=(model&&model.height)||'';
+  if(!h) return '';
+  return ` MODEL HEIGHT (MANDATORY — GOVERNS GARMENT LENGTHS): the model stands exactly ${h} tall. Scale the entire figure and every garment to this stature so lengths read true to size for a person of this height — trousers hit at the correct inseam with a proper hem break at the shoe (never pooling, never floodwater-short unless the art direction asks for a cropped leg), sleeves end at the wrist bone, and jacket / top / dress lengths fall at the proportionally correct point on the body. Keep real-life human proportions for this height; do not stretch or compress the legs or torso to fit the frame.`;
 }
 function setAgeGroup(g){
   if(!AGE_OPTIONS[g]) return;
@@ -2383,7 +2421,7 @@ function buildPrompt(meta){
   const rScope = isRender ? (refScope(meta) || categoryScope(meta)) : null;
   const styleRule = isRender
     ? ghostMannequinStyle(rScope, meta)
-    : `STYLE: High-end editorial fashion campaign photograph. ${cap(modelNoun(meta.model))} wearing the ${meta.category} as the hero garment. Model details — Sex: ${meta.model.gender}; Age: ${meta.model.age}${isYouth(meta.model)?` (${meta.model.ageGroup} model)`:''}; Ethnicity: ${meta.model.ethnicity||'unspecified'}; Skin tone: ${meta.model.skin||'natural'}; Hair: ${meta.model.hair||'natural'}. ${complementClause(meta)}${youthClause(meta.model)} Photorealistic skin and hair, sharp focus on garment construction.`;
+    : `STYLE: High-end editorial fashion campaign photograph. ${cap(modelNoun(meta.model))} wearing the ${meta.category} as the hero garment. Model details — Sex: ${meta.model.gender}; Age: ${meta.model.age}${isYouth(meta.model)?` (${meta.model.ageGroup} model)`:''}; Ethnicity: ${meta.model.ethnicity||'unspecified'}; Skin tone: ${meta.model.skin||'natural'}; Hair: ${meta.model.hair||'natural'}${meta.model.height?`; Height: ${meta.model.height}`:''}. ${complementClause(meta)}${heightClause(meta.model)}${youthClause(meta.model)} Photorealistic skin and hair, sharp focus on garment construction.`;
   const rules = isRender ? [
     bgRule,
     ghostZeroPartsRule(rScope),
@@ -2574,7 +2612,7 @@ function buildMetaFromSnap(snap, angle, assetsOverride){
     engine: c.moveEngine||S.moveEngine,
     spec,
     aspectRatio: nearestAspectRatio(spec.width, spec.height),
-    model: { gender:f.mGender||'', age:f.mAge||'', ethnicity:(f.mEthnicity||'').trim(), skin:(f.mSkin||'').trim(), hair:(f.mHair||'').trim(), ageGroup:c.ageGroup||'' },
+    model: { gender:f.mGender||'', age:f.mAge||'', ethnicity:(f.mEthnicity||'').trim(), skin:(f.mSkin||'').trim(), hair:(f.mHair||'').trim(), height:f.mHeight||'', ageGroup:c.ageGroup||'' },   // V6.2 — height
     assets: A,
   };
   // V4.3 — MODEL-LOCK AUTHORITY: the locked render's captured model spec describes the person.
@@ -3462,11 +3500,11 @@ function buildMoveStillPrompt(meta){
     : `Natural real-world lifestyle setting suitable for a fashion campaign.`;
   const refClause = referenceClause(meta);
   return `High-end editorial fashion campaign photograph — full body, head to toe, photorealistic. ${cap(modelNoun(meta.model))} wearing the ${meta.category} — "${meta.styleName}"${colorStr?` in colorway ${colorStr}`:''} — as the hero garment (fabric: ${meta.fabric}${meta.fabricContent?', '+meta.fabricContent:''}; fit: ${meta.fit}).
-MODEL — Sex: ${m.gender}; Age: ${m.age}${isYouth(meta.model)?` (${meta.model.ageGroup} model)`:''}; Ethnicity: ${m.ethnicity||'unspecified'}; Skin tone: ${m.skin||'natural'}; Hair: ${m.hair||'natural'}.
+MODEL — Sex: ${m.gender}; Age: ${m.age}${isYouth(meta.model)?` (${meta.model.ageGroup} model)`:''}; Ethnicity: ${m.ethnicity||'unspecified'}; Skin tone: ${m.skin||'natural'}; Hair: ${m.hair||'natural'}${m.height?`; Height: ${m.height}`:''}.
 ${sexClause(meta.model)}
 ${angleClause(meta.angle)}
 ${poseClause(meta)}
-${complementClause(meta)}${youthClause(meta.model)}
+${complementClause(meta)}${heightClause(meta.model)}${youthClause(meta.model)}
 ${refClause}${hasLayers(meta)?'\n'+layersClause(meta):''}
 ${materialFidelityClause(meta)}
 COLOR ACCURACY: ${colorAccuracyLine(meta, colorStr)}
@@ -4065,7 +4103,7 @@ function captureSettings(){
           bgColor:S.bgColor, bgColorLabel:S.bgColorLabel, naturalLight:S.naturalLight, gradient:S.gradient },
     form:{ styleName:v('styleName'), colorName:v('colorName'), colorCode:v('colorCode'), fabricContent:v('fabricContent'), fabric:v('fabric'), notes:v('notes'),
            moveMotion:v('moveMotion'), moveFrames:v('moveFrames'),
-           mGender:v('mGender'), mAge:v('mAge'), mEthnicity:v('mEthnicity'), mSkin:v('mSkin'), mHair:v('mHair') },
+           mGender:v('mGender'), mAge:v('mAge'), mEthnicity:v('mEthnicity'), mSkin:v('mSkin'), mHair:v('mHair'), mHeight:v('mHeight') },   // V6.2
     targetColor:S.targetColor||null,
     refs:{ fit:S.refFit, details:S.refDetails.map(d=>({image:d.image, note:d.note||''})), top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe, under:S.refUnder, layer:S.refLayer, acc:S.refAcc },   // V5.3 — layers ride with the group
     locks:{ model:S.lockedModel, garment:S.lockedGarment, background:S.lockedBackground, top:S.lockedTop, bottom:S.lockedBottom },   // V5.1 — top/bottom piece locks ride with the group
@@ -4291,6 +4329,7 @@ function loadIntoForm(r){
     document.getElementById('mEthnicity').value=r.meta.model.ethnicity||'';
     document.getElementById('mSkin').value=r.meta.model.skin||'';
     document.getElementById('mHair').value=r.meta.model.hair||'';
+    document.getElementById('mHeight').value=r.meta.model.height||'';   // V6.2
   }
 }
 function redoRender(id){ const r=findRender(id); if(!r)return; loadIntoForm(r); switchTab('studio'); generate(); }
