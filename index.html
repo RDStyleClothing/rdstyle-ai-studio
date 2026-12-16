@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V6.2</title>
+<title>RD STYLE AI STUDIO — V6.3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -402,7 +402,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.2</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.3</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -550,6 +550,17 @@ select.select option{background:#0d0d0d}
             <input type="file" id="refFileFit" accept="image/*" class="hidden" onchange="handleRef(event,'fit')"/>
           </div>
           <div class="note-box" id="fitNote" style="margin-top:10px">Upload a photo that shows the <b>fit you want</b> — how loose or close it sits, shoulder placement, sleeve volume, length, crop, leg shape. The render copies <b>only the fit</b> from it; colour, fabric, print and details still come from your garment reference. Works in every mode and is more specific than the Fit Profile pill.</div>
+        </div>
+        <div style="margin-top:14px" id="rearRefBlock">   <!-- V6.3 -->
+          <label class="sub-label">Rear Garment Reference <span style="opacity:0.5">(optional — back view of the hero piece)</span></label>
+          <div id="refSlotRear" class="ref-slot">
+            <button class="upload-zone compact" onclick="document.getElementById('refFileRear').click()">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Add Rear Garment</span>
+            </button>
+            <input type="file" id="refFileRear" accept="image/*" class="hidden" onchange="handleRef(event,'rear')"/>
+          </div>
+          <div class="note-box" id="rearNote" style="margin-top:10px">Upload a photo of the <b>back of the same garment</b> (flat, on a form, or worn). <b>Back</b>, <b>Side</b> and <b>3/4</b> angles then reproduce the real rear construction — back yoke, seams, vents, pockets, prints, hem shape — instead of guessing it from the front. Colour and fabric still come from the main garment reference. Ignored on Front views.</div>
         </div>
         <div style="margin-top:14px" id="detailRefBlock">
           <label class="sub-label">Detail Shots <span style="opacity:0.5">(optional — up to 4 close-ups / other angles)</span></label>
@@ -1148,6 +1159,14 @@ select.select option{background:#0d0d0d}
 // enumerated last in the image manifest, named in the priority ladder, kept by
 // the Claude rewrite, carried by shoot groups / batch snapshots, FIT REF tag.
 // =====================================================================
+// V6.3 — REAR GARMENT REFERENCE: new optional upload under Source Reference
+// (S.refRear, refSlotRear) for the BACK VIEW of the hero garment. rearRefClause()
+// makes it the authority for the rear construction (yoke, seams, vents, pockets,
+// prints, hem) wherever the back is visible from the camera angle — Back, Side
+// and 3/4 shots stop guessing the back from the front. Attached after the detail
+// shots and before the fit ref (manifest + ladder updated), rides with shoot
+// groups / batch snapshots, REAR REF tag, does not count toward the 1-ref minimum.
+// =====================================================================
 // V6.2 — MODEL HEIGHT: new "Model Height" select in Model Configuration (3'6"
 // to 6'8", ft/in + cm, blank = unspecified). heightClause() tells the renderer
 // the model's exact stature and that it governs garment lengths — trouser
@@ -1400,11 +1419,12 @@ const REF_SLOTS = {
   layer:  { slot:'refSlotLayer',  input:'refFileLayer',  label:'Jacket / Layer' },
   acc:    { slot:'refSlotAcc',    input:'refFileAcc',    label:'Accessory' },
   fit:    { slot:'refSlotFit',    input:'refFileFit',    label:'Fit Reference' },   // V5.8
+  rear:   { slot:'refSlotRear',   input:'refFileRear',   label:'Rear Garment' },    // V6.3
 };
 const LAYER_SLOTS=['under','layer','acc'];
 function isMainRefSlot(which){ return which==='top'||which==='bottom'||which==='full'; }
-function refVal(which){ return which==='fit' ? S.refFit : which==='bottom' ? S.refBottom : which==='full' ? S.refFull : which==='shoe' ? S.refShoe : which==='under' ? S.refUnder : which==='layer' ? S.refLayer : which==='acc' ? S.refAcc : S.refTop; }
-function setRefVal(which,v){ if(which==='fit') S.refFit=v; else if(which==='bottom') S.refBottom=v; else if(which==='full') S.refFull=v; else if(which==='shoe') S.refShoe=v; else if(which==='under') S.refUnder=v; else if(which==='layer') S.refLayer=v; else if(which==='acc') S.refAcc=v; else S.refTop=v; }
+function refVal(which){ return which==='rear' ? S.refRear : which==='fit' ? S.refFit : which==='bottom' ? S.refBottom : which==='full' ? S.refFull : which==='shoe' ? S.refShoe : which==='under' ? S.refUnder : which==='layer' ? S.refLayer : which==='acc' ? S.refAcc : S.refTop; }
+function setRefVal(which,v){ if(which==='rear') S.refRear=v; else if(which==='fit') S.refFit=v; else if(which==='bottom') S.refBottom=v; else if(which==='full') S.refFull=v; else if(which==='shoe') S.refShoe=v; else if(which==='under') S.refUnder=v; else if(which==='layer') S.refLayer=v; else if(which==='acc') S.refAcc=v; else S.refTop=v; }
 const S = {
   apiKey:'', anthropicKey:'', showTimer:true,
   mode:'render', category:'', fit:'', angle:'front', angles:['front'], ageGroup:'', pose:'natural',
@@ -1414,6 +1434,7 @@ const S = {
   targetColor:null,          // target garment colour hex (per-garment, not persisted)
   moveEngine:'veo',
   refFit:null,               // V5.8 — fit / silhouette reference (copies fit only)
+  refRear:null,              // V6.3 — rear / back view of the hero garment (back construction for Back / Side / 3/4 angles)
   refDetails:[],             // V6.0 — detail shots [{image, note}] — close-ups / other angles of the hero garment
   refTop:null, refBottom:null, refFull:null, refShoe:null,   // garment references (any combination) + footwear reference (on-model/move)
   refUnder:null, refLayer:null, refAcc:null,                 // V5.3 — outfit layers: undershirt, jacket / layering piece, accessory (scarf etc.)
@@ -1829,6 +1850,7 @@ function updateRefModeNote(){
   else if(lb) msg+=' <b>Bottom is LOCKED</b> — the same bottom is worn in every render; swap the Top per style.';
   else if(lt) msg+=' <b>Top is LOCKED</b> — the same top is worn in every render; swap the Bottom per style.';
   const lay=layerNames({ hasUnderRef:!!S.refUnder, hasLayerRef:!!S.refLayer, hasAccRef:!!S.refAcc });   // V5.3
+  if(S.refRear) msg+=' <b>Rear garment reference loaded</b> — Back / Side / 3/4 angles reproduce the real back construction.';   // V6.3
   if(S.refDetails.length) msg+=` <b>${S.refDetails.length} detail shot${S.refDetails.length===1?'':'s'}</b> — construction details carried into the render.`;   // V6.0
   if(lay.length) msg+=` <b>Outfit layers:</b> ${lay.join(' + ')} — styled with the hero piece and reproduced exactly.`;
   if(S.lockedGarment && S.lockedGarment.kind==='outfit') msg+=' <b>Outfit locked</b> — top, bottoms and shoes from the locked render are held in every On-Model / Move shot.';
@@ -1838,7 +1860,7 @@ function updateRefModeNote(){
 // existing preview). Handlers live on the persistent .ref-slot wrappers, not
 // the button that gets swapped out by showRefPreview()/clearRef().
 function initRefDnD(){
-  ['top','bottom','full','shoe','fit',...LAYER_SLOTS].forEach(which=>{
+  ['top','bottom','full','shoe','fit','rear',...LAYER_SLOTS].forEach(which=>{
     const cfg=REF_SLOTS[which];
     const slot=document.getElementById(cfg.slot); if(!slot) return;
     ['dragenter','dragover'].forEach(ev=>slot.addEventListener(ev,e=>{
@@ -2561,7 +2583,7 @@ function assetsFromSnap(snap){
   const r=(snap&&snap.refs)||{}, l=(snap&&snap.locks)||{};
   return {
     refTop: r.top || (l.top ? l.top.image : null), refBottom: r.bottom || (l.bottom ? l.bottom.image : null),
-    refFull: r.full||null, refShoe: r.shoe||null, refFit: r.fit||null, refDetails: Array.isArray(r.details)?r.details:[], refUnder: r.under||null, refLayer: r.layer||null, refAcc: r.acc||null,
+    refFull: r.full||null, refShoe: r.shoe||null, refFit: r.fit||null, refRear: r.rear||null, refDetails: Array.isArray(r.details)?r.details:[], refUnder: r.under||null, refLayer: r.layer||null, refAcc: r.acc||null,
     lockedModel: l.model||null, lockedGarment: l.garment||null, lockedBackground: l.background||null,
     lockedTop: l.top||null, lockedBottom: l.bottom||null,
   };
@@ -2600,6 +2622,7 @@ function buildMetaFromSnap(snap, angle, assetsOverride){
     hasTopRef: !!A.refTop, hasBottomRef: !!A.refBottom, hasFullRef: !!A.refFull,
     hasShoeRef: !!(A.refShoe && usesModel),
     hasFitRef: !!A.refFit,   // V5.8
+    hasRearRef: !!A.refRear,   // V6.3
     detailCount: (Array.isArray(A.refDetails)?A.refDetails.filter(d=>d&&d.image).length:0),   // V6.0
     detailNotes: (Array.isArray(A.refDetails)?A.refDetails.filter(d=>d&&d.image).map(d=>(d.note||'').trim()):[]),
     hasUnderRef: !!A.refUnder, hasLayerRef: !!A.refLayer, hasAccRef: !!A.refAcc,
@@ -3104,7 +3127,7 @@ function showResult(render){
                : (rt&&rb) ? '<span class="tag dim">SET · TOP+BOTTOM</span>'
                : rb ? '<span class="tag dim">BOTTOM REF</span>'
                : rt ? '<span class="tag dim">TOP REF</span>' : '';
-  const shoeTag = (render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '') + (render.meta.hasFitRef ? '<span class="tag dim">FIT REF</span>' : '') + (render.meta.detailCount ? `<span class="tag dim">DETAIL REF ×${render.meta.detailCount}</span>` : '');   // V5.8 / V6.0
+  const shoeTag = (render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '') + (render.meta.hasFitRef ? '<span class="tag dim">FIT REF</span>' : '') + (render.meta.hasRearRef ? '<span class="tag dim">REAR REF</span>' : '') + (render.meta.detailCount ? `<span class="tag dim">DETAIL REF ×${render.meta.detailCount}</span>` : '');   // V5.8 / V6.0
   const layerTag = hasLayers(render.meta) ? `<span class="tag dim">+ ${esc(layerNames(render.meta).join(' · ').toUpperCase())}</span>` : '';   // V5.3
   // V5.1 — which locks shaped this render
   const masterTag = render.masterW ? `<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">MASTER ${render.masterW}×${render.masterH}</span>` : (render.kind!=='video' && render.meta.mode!=='move' ? '<span class="tag dim" style="color:#fde68a;border-color:rgba(234,179,8,0.3)" title="Pre-V5.5 render — use Hi-Res → Enhance to create a 4K master">NO MASTER</span>' : '');   // V5.5
@@ -3181,6 +3204,18 @@ function fitRefClause(meta){
   const ghost = meta.mode==='render';
   return `FIT REFERENCE (MANDATORY FOR FIT): One attached image is provided ONLY to show the FIT to reproduce. Copy from it exactly how the garment sits on the body: overall silhouette and volume, ease / looseness through the chest, waist and hips, shoulder seam placement (dropped vs set-in, shoulder width), sleeve volume, sleeve length and cuff position, body length and any crop, hem shape and where the hem falls, and for bottoms the rise, seat and thigh room, leg shape (skinny, slim, straight, tapered, wide, flare) and inseam / break. Do NOT copy anything else from this image: NOT its colour, fabric, knit or weave, print, pattern, trims, buttons, pockets, neckline, collar or other construction details, NOT its garment type, and NOT any person, body, face, pose, camera angle or background — those all come from the garment references and the instructions above. The selected Fit Profile ("${meta.fit||'—'}") is only a general label; where it and this fit reference differ, FOLLOW THE FIT REFERENCE.${ghost?' GHOST MANNEQUIN: shape the invisible form and the garment volume so the rendered garment shows this same fit.':' The model\'s sex, body and identity are NOT taken from this image.'}`;
 }
+// V6.3 — REAR GARMENT REFERENCE: the back view of the SAME hero garment.
+// Authoritative for everything on the rear of the garment whenever the back is
+// visible from the camera angle (back, side, three-quarter). Attached after the
+// detail shots and before the fit reference (manifest order).
+function rearRefClause(meta){
+  const ang = (meta.mode==='render') ? 'front' : (meta.angle||'front');
+  const visible = ang==='back' ? 'the BACK of the garment is the main subject of this shot'
+    : ang==='side' ? 'part of the back of the garment is visible in this side profile'
+    : ang==='three-quarter' ? 'part of the back / side of the garment may be visible at this three-quarter turn'
+    : 'the back of the garment is NOT visible from this front view';
+  return `REAR GARMENT REFERENCE (MANDATORY FOR THE BACK OF THE GARMENT): One attached image shows the BACK VIEW of the SAME hero garment. It is the authority for everything on the rear of the garment: back panel and back yoke, back neckline and collar, centre-back seam, rear darts and seams, back vents / slits / pleats, back pockets and flaps, back hem shape and length, any print, graphic, embroidery, label or trim on the back, and the rear of the sleeves. Current camera angle is ${ang.toUpperCase()} — ${visible}. Wherever any part of the back is visible, reproduce it EXACTLY as shown in this image: never invent, simplify, mirror the front onto the back, move a detail or omit it; the back must read as the real back of this specific garment, matching its front in colour, fabric and construction. Do NOT add rear details that are not in this reference. Colour, colorway and overall fabric still come from the main SOURCE GARMENT reference. Ignore any person, form, mannequin, hanger, hands or background in this image, and NEVER show it as a separate inset, second garment or floating object in the render.${ang==='front'?' Since the back is not visible from the front, use this image only to keep the garment consistent (e.g. collar back, sleeve rear) — do not turn the model.':''}`;
+}
 // V6.0 — DETAIL SHOTS: close-ups / alternate angles of the SAME hero garment.
 function detailRefClause(meta, details){
   const n=details.length;
@@ -3196,7 +3231,7 @@ const FOOTWEAR_REF_CLAUSE = `FOOTWEAR REFERENCE: One attached reference image sh
 // model or the scene. The ladder replaces the scattered "HIGHEST PRIORITY" claims.
 const PRIORITY_LADDER = `INSTRUCTION PRIORITY — when any instructions or attached images conflict, the HIGHER rule always wins:
 1. MODEL SEX & IDENTITY: the person (sex, face, build, hair, skin) is set ONLY by the MODEL SEX instruction and the LOCKED MODEL IDENTITY image when present — NEVER by whoever is pictured wearing a garment.
-2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT (a LOCKED TOP / LOCKED BOTTOM is a shoot constant — the identical piece every render) and LOCKED GARMENT / LOCKED OUTFIT images; a LOCKED OUTFIT also fixes the bottoms and the shoes; the shoes come from the FOOTWEAR REFERENCE image when one is attached; the FIT (silhouette, looseness, lengths, leg shape) comes from the FIT REFERENCE image when one is attached — never its colour, fabric or details; construction details and their exact placement (slits, vents, pockets, zips, trims) come from the DETAIL REFERENCE images when attached; OUTFIT LAYER images (undershirt, jacket / layer, accessory) fix those pieces exactly. Locked pieces are NEVER replaced by neutral or generic substitutes.
+2. GARMENT IDENTITY: garment type, colour, fabric and construction come from the SOURCE GARMENT (a LOCKED TOP / LOCKED BOTTOM is a shoot constant — the identical piece every render) and LOCKED GARMENT / LOCKED OUTFIT images; a LOCKED OUTFIT also fixes the bottoms and the shoes; the shoes come from the FOOTWEAR REFERENCE image when one is attached; the FIT (silhouette, looseness, lengths, leg shape) comes from the FIT REFERENCE image when one is attached — never its colour, fabric or details; construction details and their exact placement (slits, vents, pockets, zips, trims) come from the DETAIL REFERENCE images when attached; everything on the BACK of the garment comes from the REAR GARMENT REFERENCE image when attached; OUTFIT LAYER images (undershirt, jacket / layer, accessory) fix those pieces exactly. Locked pieces are NEVER replaced by neutral or generic substitutes.
 3. BACKGROUND / SCENE: from the LOCKED BACKGROUND image, or otherwise the backdrop spec.
 4. Camera angle, framing and art-direction notes.`;
 function buildImageManifest(meta){
@@ -3218,6 +3253,7 @@ function buildImageManifest(meta){
   if(A.lockedBackground && usesModel && !isCutoutMeta(meta)) add('LOCKED BACKGROUND — an EMPTY scene plate (no person); reproduce ONLY the setting. Never take any person, pose or clothing from this image.');
   if(A.refShoe && usesModel) add('FOOTWEAR REFERENCE — the exact shoes the model must wear; copy ONLY the footwear, ignore any person, garment or background shown in it.');
   detailsFromMeta(meta).forEach((d,i,arr)=>add(`DETAIL REFERENCE ${i+1} of ${arr.length}${(d.note||'').trim()?` ("${(d.note||'').trim()}")`:''} — a close-up / alternate view of the SAME hero garment; copy the construction detail and its exact location on the garment; never show this image as an inset or separate object, ignore any hands, person or background in it.`));   // V6.0 — attached BEFORE the fit ref
+  if(A.refRear) add('REAR GARMENT REFERENCE — the BACK VIEW of the same hero garment; the authority for the rear construction (yoke, seams, vents, pockets, prints, hem) wherever the back is visible; never show this image as an inset or separate object, ignore any person, form or background in it.');   // V6.3
   if(A.refFit && !fitIsSource(A)) add('FIT REFERENCE — shows ONLY the fit / silhouette to reproduce (looseness, shoulder placement, sleeve and body length, crop, leg shape); never copy its colour, fabric, print, construction details, garment type, person or background.');   // V5.8
   if(!lines.length) return '';
   return `ATTACHED REFERENCE IMAGES — there ${n===1?'is 1 image':'are '+n+' images'}, in THIS exact order. Use each image ONLY for its stated role and never treat one as another:\n${lines.join('\n')}`;
@@ -3231,6 +3267,7 @@ function lockExtras(meta){
   if(A.lockedBackground && (meta.mode==='model'||meta.mode==='move') && !isCutoutMeta(meta)){ imgs.push(A.lockedBackground.image); clause += '\n\n'+BACKGROUND_LOCK_CLAUSE; }
   if(A.refShoe && (meta.mode==='model'||meta.mode==='move')){ imgs.push(A.refShoe); clause += '\n\n'+FOOTWEAR_REF_CLAUSE; }
   const dets=detailsFromMeta(meta); if(dets.length){ dets.forEach(d=>imgs.push(d.image)); clause += '\n\n'+detailRefClause(meta, dets); }   // V6.0 — all modes, before fit (manifest order)
+  if(A.refRear){ imgs.push(A.refRear); clause += '\n\n'+rearRefClause(meta); }   // V6.3 — all modes, after details / before fit (manifest order)
   if(A.refFit && !fitIsSource(A)){ imgs.push(A.refFit); clause += '\n\n'+fitRefClause(meta); }   // V6.1 — same photo as the garment ref → handled in referenceClause   // V5.8 — all modes
   return { imgs, clause };
 }
@@ -4105,7 +4142,7 @@ function captureSettings(){
            moveMotion:v('moveMotion'), moveFrames:v('moveFrames'),
            mGender:v('mGender'), mAge:v('mAge'), mEthnicity:v('mEthnicity'), mSkin:v('mSkin'), mHair:v('mHair'), mHeight:v('mHeight') },   // V6.2
     targetColor:S.targetColor||null,
-    refs:{ fit:S.refFit, details:S.refDetails.map(d=>({image:d.image, note:d.note||''})), top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe, under:S.refUnder, layer:S.refLayer, acc:S.refAcc },   // V5.3 — layers ride with the group
+    refs:{ fit:S.refFit, rear:S.refRear, details:S.refDetails.map(d=>({image:d.image, note:d.note||''})), top:S.refTop, bottom:S.refBottom, full:S.refFull, shoe:S.refShoe, under:S.refUnder, layer:S.refLayer, acc:S.refAcc },   // V5.3 — layers ride with the group
     locks:{ model:S.lockedModel, garment:S.lockedGarment, background:S.lockedBackground, top:S.lockedTop, bottom:S.lockedBottom },   // V5.1 — top/bottom piece locks ride with the group
   };
 }
@@ -4141,7 +4178,7 @@ function applySettings(snap){
     S.lockedTop=l.top||null; S.lockedBottom=l.bottom||null;
     if(S.lockedGarment && !S.lockedGarment.kind) S.lockedGarment.kind='garment';
     const r=snap.refs||{};
-    ['top','bottom','full','shoe','fit',...LAYER_SLOTS].forEach(w=>{
+    ['top','bottom','full','shoe','fit','rear',...LAYER_SLOTS].forEach(w=>{
       const img = r[w] || (w==='top' && S.lockedTop ? S.lockedTop.image : w==='bottom' && S.lockedBottom ? S.lockedBottom.image : null);
       if(img){ setRefVal(w,img); showRefPreview(w); } else { setRefVal(w,null); clearRef(w); }
     });
