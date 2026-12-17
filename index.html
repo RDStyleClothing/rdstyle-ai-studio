@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V6.3</title>
+<title>RD STYLE AI STUDIO — V6.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -402,7 +402,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.3</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.4</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -1159,6 +1159,27 @@ select.select option{background:#0d0d0d}
 // enumerated last in the image manifest, named in the priority ladder, kept by
 // the Claude rewrite, carried by shoot groups / batch snapshots, FIT REF tag.
 // =====================================================================
+// V6.4 — COLOUR CAST FIX (red skin / tinted backdrop on On-Model renders).
+// With only a MODEL lock active (no background lock) nothing guarded colour:
+// Gemini copied the lock plate's colour grade along with the face, so a slightly
+// warm render locked as the model came back pinker, then pinker again on the
+// next lock — skin turned red and a "White" backdrop went pink/peach. Three fixes:
+// (1) PROMPT: new SCENE_WB_RULE in every On-Model render — neutral white balance
+//     for the WHOLE frame, the backdrop rendered at its exact hex edge to edge,
+//     skin at its natural described tone (never flushed / ruddy / sunburnt /
+//     magenta). MODEL_LOCK_CLAUSE now says the identity plate's colour grade,
+//     white balance and tint must NOT carry over. backdropClause() (unlocked
+//     swatch) gained the same COLOUR FIDELITY wording the locked plate already had.
+// (2) PIXELS: neutraliseCast() runs on every On-Model still that has no locked
+//     background (Transparent cutouts included — measured before the cutout).
+//     It finds the render's own backdrop pixels, compares them with the chosen
+//     backdrop hex, and for a neutral backdrop (white / grey) applies a capped
+//     per-channel white-balance gain to the WHOLE image — so skin, hair and
+//     garment lose the same cast the backdrop had — then nudges the backdrop
+//     pixels the rest of the way to the exact hex (the V5.9 plate-match pass,
+//     now shared). Coloured backdrops get the backdrop-only pass.
+// (3) Lock plates are taken from the corrected image, so a re-lock no longer
+//     compounds the cast.
 // V6.3 — REAR GARMENT REFERENCE: new optional upload under Source Reference
 // (S.refRear, refSlotRear) for the BACK VIEW of the hero garment. rearRefClause()
 // makes it the authority for the rear construction (yoke, seams, vents, pockets,
@@ -2086,6 +2107,7 @@ function buildColorContext(hex){
 // colour + Pantone + descriptor; otherwise fall back to the colour name/code text.
 // V5.7 — neutral white balance + no warm drift (user report: an oatmeal sweater
 // rendered too yellow / peach vs the reference).
+const SCENE_WB_RULE = "SCENE COLOUR NEUTRALITY (MANDATORY — WHOLE FRAME): render the ENTIRE image with a neutral, daylight-balanced white balance. NO global colour cast of any kind — no pink, magenta, red, peach, orange, yellow, warm or cool tint over the frame. The backdrop must be rendered at EXACTLY its specified colour, identical in every corner and edge, with no colour drift. SKIN TONE: the model's skin must read as the natural, healthy version of the described tone under neutral light — NEVER flushed, ruddy, sunburnt, red, pink-shifted or magenta-shifted, and never tinted by the backdrop, the garment or any reference image's colour grade. Hair, whites of the eyes and any white or grey fabric must stay neutral. If any attached reference image has a colour cast, that cast is a flaw — do NOT reproduce it.";   // V6.4
 const NEUTRAL_WB = "WHITE BALANCE (MANDATORY): neutral, daylight-balanced (~5500K) colour rendering — NO warm, yellow, orange, peach or pink cast on the garment, and no added saturation. Neither the backdrop colour, the scene nor the lighting may tint the garment's colour.";
 function colorAccuracyLine(meta, colorStr){
   const ctx = meta.targetColor ? buildColorContext(meta.targetColor) : null;
@@ -2216,7 +2238,7 @@ function backdropClause(meta){
   const grad = bd.gradient
     ? `BACKDROP: a ${name} (${bd.color}) seamless studio sweep finished with a smooth, subtle tonal gradient — slightly brighter behind the model, easing gently deeper toward the frame edges, like a professional photography backdrop. Smooth, no banding.`
     : `BACKDROP: a ${name} (${bd.color}) perfectly uniform, flat seamless studio background — a single even tone.`;
-  return `ON-MODEL BACKDROP: ${grad} ${light} No props, no scenery, no on-image text. BACKGROUND AUTHORITY: this backdrop specification OVERRIDES any background, scenery, location or lighting visible in the attached reference image(s); rebuild the background from this instruction alone and never copy it from a reference.`;
+  return `ON-MODEL BACKDROP: ${grad} ${light} COLOUR FIDELITY (CRITICAL): the backdrop must be rendered at EXACTLY ${bd.color} — same hue, saturation and brightness in every corner and along every edge; do NOT warm, cool, pink-shift, peach-shift, darken or brighten it, and do NOT let the garment, the model's skin or the lighting cast a tint onto it. No props, no scenery, no on-image text. BACKGROUND AUTHORITY: this backdrop specification OVERRIDES any background, scenery, location or lighting visible in the attached reference image(s); rebuild the background from this instruction alone and never copy it from a reference.`;
 }
 // Complementary styling for On-Model shots. A hero TOP is paired with neutral
 // trousers so the shot reads as a full outfit. A hero BOTTOM (skirt / pants /
@@ -2456,6 +2478,7 @@ function buildPrompt(meta){
   ] : [
     sexClause(meta.model),
     bgRule,
+    SCENE_WB_RULE,   // V6.4
     styleRule,
     SINGLE_SUBJECT_RULE,
     angleClause(meta.angle),
@@ -2678,6 +2701,9 @@ async function runRender(meta, shootId){
     if(meta.bgLocked && !isCutoutMeta(meta)){   // V5.9 — pull the backdrop back to the plate's exact tone
       document.getElementById('procStep').textContent='Matching locked background colour…';
       try{ image = await matchPlateTone(image, meta); }catch(e){ console.warn('Plate tone match failed',e); }
+    }else if(meta.mode==='model'){               // V6.4 — neutralise a global colour cast (red skin / tinted backdrop)
+      document.getElementById('procStep').textContent='Neutralising colour cast…';
+      try{ image = await neutraliseCast(image, meta); }catch(e){ console.warn('Cast fix failed',e); }
     }
     master = await makeMaster(image, meta);   // V5.5 — keep the native 4K output before cutout / resize
     if(needsCutout(meta.mode, meta.spec)){
@@ -3163,7 +3189,7 @@ function showResult(render){
 // garment + model stay identical while the motion is real video.
 // =====================================================================
 function veoAspect(spec){ return (spec && spec.width < spec.height) ? '9:16' : '16:9'; }
-const MODEL_LOCK_CLAUSE = `MODEL IDENTITY LOCK: One attached reference image is provided ONLY to fix the model's IDENTITY — reproduce this same individual precisely: identical face, bone structure, skin tone, hair colour and hairstyle, age and body type, so it reads as unmistakably the same person in every shot. Take NOTHING ELSE from this reference: IGNORE and DO NOT reuse its background, scene, location, lighting, pose, camera angle, crop or framing. In particular, if this reference is cropped (waist-up, half-body, close-up), that crop must NOT carry over — the new shot is framed ONLY by the FRAMING rule (full body head to toe unless the art direction says otherwise). The background, scene and lighting are set by the background / art-direction instructions above and MUST follow them, never this reference. Only the person's identity carries over — garment, pose, camera angle, framing, background and scene are all set by the instructions above. SCALE (CRITICAL): this reference may show the person at a different size, distance or crop than the new shot — reproduce the FACE and features, then RE-SCALE them to a natural head size for the full-length body in this shot (head about 1/7.5–1/8 of standing height). NEVER carry over the reference's head size, head-to-body ratio or crop scale; an enlarged or oversized head is a failure. CLOTHING IN THIS IDENTITY REFERENCE (CRITICAL): whatever the person wears in it is NOT the hero garment — even if it looks like the same kind of garment or came from an earlier render of this style, it may be WRONG. NEVER copy its neckline, sleeves, fit, length, shape, colour or construction; the hero garment comes ONLY from the garment reference image(s).`;
+const MODEL_LOCK_CLAUSE = `MODEL IDENTITY LOCK: One attached reference image is provided ONLY to fix the model's IDENTITY — reproduce this same individual precisely: identical face, bone structure, skin tone, hair colour and hairstyle, age and body type, so it reads as unmistakably the same person in every shot. Take NOTHING ELSE from this reference: IGNORE and DO NOT reuse its background, scene, location, lighting, pose, camera angle, crop or framing. In particular, if this reference is cropped (waist-up, half-body, close-up), that crop must NOT carry over — the new shot is framed ONLY by the FRAMING rule (full body head to toe unless the art direction says otherwise). The background, scene and lighting are set by the background / art-direction instructions above and MUST follow them, never this reference. Only the person's identity carries over — garment, pose, camera angle, framing, background and scene are all set by the instructions above. SCALE (CRITICAL): this reference may show the person at a different size, distance or crop than the new shot — reproduce the FACE and features, then RE-SCALE them to a natural head size for the full-length body in this shot (head about 1/7.5–1/8 of standing height). NEVER carry over the reference's head size, head-to-body ratio or crop scale; an enlarged or oversized head is a failure. CLOTHING IN THIS IDENTITY REFERENCE (CRITICAL): whatever the person wears in it is NOT the hero garment — even if it looks like the same kind of garment or came from an earlier render of this style, it may be WRONG. NEVER copy its neckline, sleeves, fit, length, shape, colour or construction; the hero garment comes ONLY from the garment reference image(s). COLOUR GRADE (CRITICAL): take the person's IDENTITY from this reference, NOT its colour rendering — do NOT reproduce its white balance, tint, colour cast, exposure or grade. If the reference looks warm, pink, red, peach or flushed, that is a flaw of the reference: render the same person with their natural skin tone under neutral daylight-balanced light, and the backdrop at its exact specified colour.`;
 // V4.2 — the model-identity lock, hardened with an explicit SEX lock so a locked
 // model's sex can't be overridden by the (often male) person in a garment product
 // photo. Appends a sex-specific line to MODEL_LOCK_CLAUSE based on the chosen Sex.
@@ -3392,17 +3418,31 @@ async function matchPlateTone(image, meta){
   pc.getContext('2d').drawImage(plate,0,0,pc.width,pc.height);
   const P=medianColor(pc.getContext('2d').getImageData(0,0,pc.width,pc.height).data);
   if(!P) return image;
-  // 2 — render's own backdrop tone: pixels near the plate colour, measured on a thumbnail
+  return shiftBackdropToward(image, P, 'plate');   // V6.4 — shared with neutraliseCast
+}
+// V6.4 — measure the render's own backdrop (pixels near colour P, median over a
+// thumbnail). Returns [r,g,b] or null when the backdrop can't be found.
+async function measureBackdrop(image, P){
+  const im=await loadImg(image);
+  const tc=document.createElement('canvas'); tc.width=256; tc.height=Math.max(1,Math.round(256*im.height/im.width));
+  tc.getContext('2d').drawImage(im,0,0,tc.width,tc.height);
+  const near=(r,g,b)=>Math.abs(r-P[0])+Math.abs(g-P[1])+Math.abs(b-P[2]) < 150;
+  return medianColor(tc.getContext('2d').getImageData(0,0,tc.width,tc.height).data, near);
+}
+// V6.4 — the V5.9 backdrop-only tone shift, generalised: pull the render's
+// backdrop pixels toward target colour P (plate median or the chosen swatch hex).
+async function shiftBackdropToward(image, P, what){
+  // 2 — render's own backdrop tone: pixels near the target colour, measured on a thumbnail
   const im=await loadImg(image);
   const tc=document.createElement('canvas'); tc.width=256; tc.height=Math.max(1,Math.round(256*im.height/im.width));
   tc.getContext('2d').drawImage(im,0,0,tc.width,tc.height);
   const near=(r,g,b)=>Math.abs(r-P[0])+Math.abs(g-P[1])+Math.abs(b-P[2]) < 150;
   const R=medianColor(tc.getContext('2d').getImageData(0,0,tc.width,tc.height).data, near);
-  if(!R){ console.info('Plate match: backdrop not found in render — skipped'); return image; }
+  if(!R){ console.info('Backdrop match ('+what+'): backdrop not found in render — skipped'); return image; }
   const d=[P[0]-R[0], P[1]-R[1], P[2]-R[2]];
   const big=Math.max(...d.map(Math.abs));
   if(big<PLATE_MATCH.minShift) return image;                                // already matching
-  if(big>PLATE_MATCH.maxShift*2){ console.info('Plate match: scene differs too much ('+big+') — skipped'); return image; }
+  if(big>PLATE_MATCH.maxShift*2){ console.info('Backdrop match ('+what+'): scene differs too much ('+big+') — skipped'); return image; }
   const sh=d.map(v=>Math.max(-PLATE_MATCH.maxShift, Math.min(PLATE_MATCH.maxShift, v)));
   // 3 — apply, full resolution, weighted by distance from the render's backdrop colour
   const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
@@ -3418,8 +3458,51 @@ async function matchPlateTone(image, meta){
     px[i+2]=Math.max(0,Math.min(255,px[i+2]+sh[2]*w));
   }
   ctx.putImageData(id,0,0);
-  console.info('Plate match: shifted backdrop by', sh.map(v=>Math.round(v)).join(','), 'toward plate', P.join(','));
+  console.info('Backdrop match ('+what+'): shifted backdrop by', sh.map(v=>Math.round(v)).join(','), 'toward', P.join(','));
   return c.toDataURL('image/png');
+}
+// V6.4 — GLOBAL CAST NEUTRALISER for On-Model stills WITHOUT a locked background.
+// The chosen backdrop swatch (or pure white for a Transparent cutout) is a known
+// colour, so the render's backdrop is a built-in grey card: whatever tint it
+// picked up (pink / red / peach) is a global cast that sits on the skin and
+// garment too. For a NEUTRAL target (white / grey) we apply a per-channel gain
+// that maps the measured backdrop onto the target to the WHOLE image — capped
+// so it can only correct a cast, never repaint — then finish with the
+// backdrop-only shift so the sweep lands on the exact hex. Coloured swatches
+// skip the global gain (their tint is intentional) and get the backdrop shift only.
+const CAST_FIX = { maxGain:1.14, minGain:0.88, minCast:4 };
+async function neutraliseCast(image, meta){
+  if(!(meta && meta.mode==='model')) return image;
+  if(meta.bgLocked) return image;                                   // handled by matchPlateTone
+  const hex = isCutoutMeta(meta) ? '#FFFFFF' : ((meta.backdrop && meta.backdrop.color) || '#FFFFFF');
+  const T = hexToRgb(hex);
+  const neutral = (Math.max(...T)-Math.min(...T)) <= 12;
+  let out = image;
+  if(neutral){
+    const R = await measureBackdrop(image, T);
+    if(!R){ console.info('Cast fix: backdrop not found — skipped'); return image; }
+    const cast = Math.max(...R)-Math.min(...R);                      // a neutral backdrop should have ~equal channels
+    if(cast >= CAST_FIX.minCast){
+      // Gains that make the measured backdrop neutral at its own brightness (brightness itself is
+      // left to the backdrop shift below so a deliberately grey swatch isn't blown to white).
+      const lum = (R[0]+R[1]+R[2])/3;
+      const g = R.map(v=>Math.max(CAST_FIX.minGain, Math.min(CAST_FIX.maxGain, lum/Math.max(1,v))));
+      const im=await loadImg(image);
+      const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
+      const ctx=c.getContext('2d'); ctx.drawImage(im,0,0);
+      const id=ctx.getImageData(0,0,c.width,c.height), px=id.data;
+      for(let i=0;i<px.length;i+=4){
+        px[i]  =Math.min(255,px[i]  *g[0]);
+        px[i+1]=Math.min(255,px[i+1]*g[1]);
+        px[i+2]=Math.min(255,px[i+2]*g[2]);
+      }
+      ctx.putImageData(id,0,0);
+      out = c.toDataURL('image/png');
+      console.info('Cast fix: backdrop measured', R.join(','), '→ global gains', g.map(v=>v.toFixed(3)).join(','));
+    }
+  }
+  try{ out = await shiftBackdropToward(out, T, 'swatch '+hex); }catch(e){ console.warn('Backdrop shift failed',e); }
+  return out;
 }
 function renderGarmentLock(){
   const el=document.getElementById('garmentLockPanel');
@@ -3567,6 +3650,7 @@ async function generateMoveVeo(meta){
   if(manifest) stillPrompt = manifest + '\n' + PRIORITY_LADDER + '\n\n' + stillPrompt;
   let still = await callGemini(stillPrompt, stillMeta, 0, lockImgs);
   if(meta.bgLocked){ try{ still = await matchPlateTone(still, meta); }catch(e){ console.warn('Plate tone match failed',e); } }   // V5.9
+  else{ try{ still = await neutraliseCast(still, stillMeta); }catch(e){ console.warn('Cast fix failed',e); } }   // V6.4
   const poster = await fitToSpec(still, { ...meta.spec });
   // 2) Submit to Veo
   document.getElementById('procStep').textContent='Submitting to Veo…';
@@ -4630,6 +4714,8 @@ async function generateColorways(){
       const baseIn = baseMaster ? baseMaster.image : await flattenWhite(base.image);   // V5.5 — recolour from the hi-res master when there is one
       let image=await callGemini(prompt, { ...base.meta, spec }, 0, [], false, [baseIn]);
       const meta={ ...base.meta, colorName:(s.name||ctx.pantone), colorCode:'', targetColor:s.hex, notes:'' };
+      if(meta.mode==='model' && meta.bgLocked){ try{ image=await matchPlateTone(image, meta); }catch(e){} }           // V6.4
+      else if(meta.mode==='model'){ try{ image=await neutraliseCast(image, meta); }catch(e){ console.warn('Cast fix failed',e); } }   // V6.4
       const master=await makeMaster(image, meta);   // V5.5
       if(needsCutout(base.meta.mode, spec)){
         try{ image=await removeBg(image, base.meta.mode); }catch(e){ console.warn('BG removal failed',e); }
