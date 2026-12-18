@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RD STYLE AI STUDIO — V6.4</title>
+<title>RD STYLE AI STUDIO — V6.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -402,7 +402,7 @@ select.select option{background:#0d0d0d}
   <div class="logo">
     <div class="logo-box"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
     <div>
-      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.4</span></div>
+      <div class="logo-title">RD Style AI Studio<span class="version-badge">V6.5</span></div>
       <div class="logo-sub">Menswear Render Engine</div>
     </div>
   </div>
@@ -638,6 +638,11 @@ select.select option{background:#0d0d0d}
           <label class="sub-label">Model Pose <span style="opacity:0.5">(base pose — Art Direction can override)</span></label>
           <select class="select" id="poseSel" onchange="setPose(this.value)"></select>
           <div class="note-box" id="poseNote" style="margin-top:10px">A dynamic fashion-pose bank to fall back on as a base. The model strikes this pose unless your <b>Art Direction</b> describes a different one. Pick <b>Relaxed natural stance</b> for clean catalog shots, or a dynamic pose for editorial energy.</div>
+        </div>
+        <div style="margin-top:16px" id="framingBlock">
+          <label class="sub-label">Framing <span style="opacity:0.5">(how much of the model is in frame)</span></label>
+          <select class="select" id="framingSel" onchange="setFraming(this.value)"></select>
+          <div class="note-box" id="framingNote" style="margin-top:10px"><b>Full length</b> keeps the whole figure head to toe. <b>Knee crop</b> cuts just below the knee — the sweater / top fills the frame while the pants styling still reads. Tighter crops focus on the hero garment alone. Applies to On-Model &amp; Move; Ghost Mannequin ignores it.</div>
         </div>
         <div id="backdropBlock" style="margin-top:16px">
           <label class="sub-label">Photoshoot Backdrop Color</label>
@@ -1159,6 +1164,22 @@ select.select option{background:#0d0d0d}
 // enumerated last in the image manifest, named in the priority ladder, kept by
 // the Claude rewrite, carried by shoot groups / batch snapshots, FIT REF tag.
 // =====================================================================
+// V6.5 — FRAMING SELECT (knee crop for sweater-focused shots).
+// Until now every On-Model / Move still was forced head-to-toe (the V5.0 body
+// cut-off fix) and the only way to a tighter shot was typing a cue like
+// "knee-up" into Art Direction — hidden, inconsistent across a shoot, and
+// still fought by the lock clauses. New **Framing** select in Model
+// Configuration (FRAMINGS: full / knee / thigh / waist / chest; S.framing,
+// default 'full'). framingClause() now takes the selected crop as a deliberate
+// instruction — crop line, hero garment centred, nothing below the crop line in
+// frame — and tells the model-lock / background-lock clauses to honour that
+// crop instead of pulling the camera back. complementClause() stops asking for
+// "full legs and footwear" when a crop is selected; the Move still header no
+// longer hard-codes "full body". meta.framing persists (saveConfig / Redo /
+// shoot-group snapshots / batch), a FRAMING tag shows in the info bar, and the
+// Claude rewrite is told to keep the FRAMING rule. Art Direction can still
+// override the crop in words, as before. Ghost Mannequin ignores it.
+// =====================================================================
 // V6.4 — COLOUR CAST FIX (red skin / tinted backdrop on On-Model renders).
 // With only a MODEL lock active (no background lock) nothing guarded colour:
 // Gemini copied the lock plate's colour grade along with the face, so a slightly
@@ -1356,6 +1377,21 @@ const FITS = ['Slim','Relaxed','Tailored','Oversized'];
 const ANGLES = [['front','Front'],['three-quarter','3/4'],['side','Side'],['back','Back']];
 // V4.4 — dynamic fashion-pose bank. [id, label, prompt clause]. 'natural' is the
 // base fallback. The Art Direction field overrides the pose when it describes one.
+// V6.5 — Framing bank. id → [label, prompt text]. 'full' keeps the V5.0 head-to-toe rule.
+const FRAMINGS = [
+  ['full',  'Full length (head to toe)'],
+  ['knee',  'Knee crop (three-quarter)'],
+  ['thigh', 'Thigh crop'],
+  ['waist', 'Waist up'],
+  ['chest', 'Chest up (bust)'],
+];
+const FRAMING_TEXT = {
+  knee:  "KNEE CROP / THREE-QUARTER LENGTH: frame the model from clear headroom above the top of the head down to JUST BELOW THE KNEE — the bottom frame edge cuts cleanly through the lower leg below the kneecap. Shins, ankles, feet and footwear are OUT of frame. The hero garment fills the upper two-thirds of the frame; the top of the trousers / bottoms is visible so the styling still reads.",
+  thigh: "THIGH CROP: frame the model from clear headroom above the head down to MID-THIGH — the bottom frame edge cuts cleanly across the thighs, well above the knee. Knees, lower legs, feet and footwear are OUT of frame. The hero garment dominates the frame with the top of the bottoms visible.",
+  waist: "WAIST-UP / HALF-LENGTH: frame the model from clear headroom above the head down to JUST BELOW THE WAIST / hip line — the bottom frame edge cuts just under the hero garment's hem. Legs and footwear are OUT of frame. The hero top fills the frame; hands may be visible.",
+  chest: "CHEST-UP / BUST SHOT: frame the model from clear headroom above the head down to the MID-CHEST — a tight portrait that shows the neckline, collar, shoulders and upper body of the hero garment in detail. Arms below the elbow, waist, legs and footwear are OUT of frame.",
+};
+function isCroppedFraming(meta){ return !!(meta && meta.framing && meta.framing!=='full' && FRAMING_TEXT[meta.framing]); }
 const POSES = [
   ['natural','Relaxed natural stance','standing in a relaxed, natural pose with easy confident posture and weight settled naturally'],
   ['walk','Walking stride','a dynamic walking stride toward the camera, one foot forward mid-step with a natural arm swing'],
@@ -1448,7 +1484,7 @@ function refVal(which){ return which==='rear' ? S.refRear : which==='fit' ? S.re
 function setRefVal(which,v){ if(which==='rear') S.refRear=v; else if(which==='fit') S.refFit=v; else if(which==='bottom') S.refBottom=v; else if(which==='full') S.refFull=v; else if(which==='shoe') S.refShoe=v; else if(which==='under') S.refUnder=v; else if(which==='layer') S.refLayer=v; else if(which==='acc') S.refAcc=v; else S.refTop=v; }
 const S = {
   apiKey:'', anthropicKey:'', showTimer:true,
-  mode:'render', category:'', fit:'', angle:'front', angles:['front'], ageGroup:'', pose:'natural',
+  mode:'render', category:'', fit:'', angle:'front', angles:['front'], ageGroup:'', pose:'natural', framing:'full',
   holdModel:true, parallel:2, batch:null,   // V5.4 — multi-angle hold, worker-pool size, active batch run
   master4k:true, keepMaster:true,            // V5.5 — always generate stills at 4K; keep the native master per render
   bgColor:'#FFFFFF', bgColorLabel:'White', naturalLight:false, gradient:false,
@@ -1501,7 +1537,7 @@ function init(){
   buildGenderOptions();
   buildAgeOptions();
   buildHeightOptions();       // V6.2 — must exist before applyConfigDom() restores the saved height
-  buildPoseOptions();
+  buildPoseOptions(); buildFramingOptions();   // V6.5
   buildArtCues();
   buildBackdropSwatches();
   buildFilterCategories();
@@ -1535,7 +1571,7 @@ function saveConfig(){
   scheduleShootSave();
   try{
     const cfg = {
-      spec:S.spec, mode:S.mode, category:S.category, fit:S.fit, angle:S.angle, angles:S.angles, ageGroup:S.ageGroup, pose:S.pose, moveEngine:S.moveEngine,
+      spec:S.spec, mode:S.mode, category:S.category, fit:S.fit, angle:S.angle, angles:S.angles, ageGroup:S.ageGroup, pose:S.pose, framing:S.framing, moveEngine:S.moveEngine,
       bgColor:S.bgColor, bgColorLabel:S.bgColorLabel, naturalLight:S.naturalLight, gradient:S.gradient,
       fabric:(document.getElementById('fabric')||{}).value,
       model:{
@@ -1562,6 +1598,7 @@ function loadConfig(){
   S.angles = normAngles(Array.isArray(cfg.angles) ? cfg.angles : [S.angle]);   // V5.4
   S.angle = S.angles[0];
   if(cfg.pose) S.pose=cfg.pose;
+  S.framing=(cfg.framing && FRAMINGS.some(f=>f[0]===cfg.framing)) ? cfg.framing : 'full';   // V6.5
   if(cfg.ageGroup && AGE_OPTIONS[cfg.ageGroup]) S.ageGroup=cfg.ageGroup;
   if(cfg.bgColor) S.bgColor=cfg.bgColor;
   if(cfg.bgColorLabel) S.bgColorLabel=cfg.bgColorLabel;
@@ -1770,6 +1807,12 @@ function buildPoseOptions(){
   sel.innerHTML=POSES.map(([id,label])=>`<option value="${id}"${id===S.pose?' selected':''}>${label}</option>`).join('');
 }
 function setPose(p){ S.pose=p; saveConfig(); }
+// V6.5 — Framing select
+function buildFramingOptions(){
+  const sel=document.getElementById('framingSel'); if(!sel) return;
+  sel.innerHTML=FRAMINGS.map(([id,label])=>`<option value="${id}"${id===S.framing?' selected':''}>${label}</option>`).join('');
+}
+function setFraming(f){ S.framing=(FRAMINGS.some(x=>x[0]===f))?f:'full'; saveConfig(); }
 function poseClauseText(id){ const p=POSES.find(x=>x[0]===id)||POSES[0]; return p[2]; }
 // V4.4 — quick art-direction cue chips
 function buildArtCues(){
@@ -2217,6 +2260,12 @@ function wantsTightCrop(notes){
   return /\b(detail crop|tighter crop|tight crop|close[- ]?up|crop(?:ped)? (?:at|to|in)|waist[- ]up|half[- ]body|half[- ]length|headshot|head ?shot|portrait crop|bust shot|chest[- ]up|knee[- ]up|three[- ]quarter[- ]length|cowboy shot|medium shot|mid[- ]shot)\b/i.test(notes||'');
 }
 function framingClause(meta){
+  // V6.5 — an explicit Framing selection is a deliberate crop and wins over the
+  // head-to-toe default; Art Direction can still re-direct it in words.
+  if(isCroppedFraming(meta)){
+    const override = meta.notes ? ' If the ART DIRECTION above explicitly describes a different crop or framing, follow the ART DIRECTION instead.' : '';
+    return `FRAMING (MANDATORY — ${FRAMING_TEXT[meta.framing]} 3:4 portrait. Keep the whole hero garment that falls inside this crop fully visible and the clear focal point — never let it run out of the side edges — well-lit, no harsh shadows obscuring fabric detail. This crop is INTENTIONAL: do NOT widen the shot to show the full figure, and do NOT copy the framing of any attached reference or lock image; any other wording in this brief about "full legs", "footwear" or "head to toe" describes what the model is WEARING, not what is in frame.${override}`;
+  }
   if(wantsTightCrop(meta.notes)){
     return "FRAMING: 3:4 portrait. The ART DIRECTION asks for a tighter crop — frame it as directed, keeping the hero garment fully visible and the clear focal point, well-lit, no harsh shadows obscuring fabric detail.";
   }
@@ -2230,7 +2279,7 @@ function backdropClause(meta){
     const ll = (bd.naturalLight)
       ? "Keep the scene's own natural daylight direction and warmth."
       : "Keep the scene's own clean, professional lighting.";
-    return `ON-MODEL SCENE (LOCKED BACKGROUND): place the model into the EXACT environment shown in the attached locked-background reference image — reproduce that same location, backdrop, surfaces, props, depth, perspective and colour so this shot matches the others in the set. ${ll} COLOUR FIDELITY (CRITICAL): the background's colour must be IDENTICAL to the plate — same hue, same saturation, same brightness, same white balance. Do NOT re-grade, re-tint, warm up, cool down, pink-shift, darken or brighten the backdrop, and do NOT add a colour cast from the garment, the lighting or the mood; a neutral plate stays neutral. If placed side by side, the plate and this render's background must be indistinguishable in colour. Do NOT substitute a plain studio sweep or a different location. The plate fixes the PLACE, not the crop: if its framing is too tight for the full figure, pull the camera back and naturally extend the same environment (more floor, wall, ceiling) so the model fits head to toe. No on-image text.`;
+    return `ON-MODEL SCENE (LOCKED BACKGROUND): place the model into the EXACT environment shown in the attached locked-background reference image — reproduce that same location, backdrop, surfaces, props, depth, perspective and colour so this shot matches the others in the set. ${ll} COLOUR FIDELITY (CRITICAL): the background's colour must be IDENTICAL to the plate — same hue, same saturation, same brightness, same white balance. Do NOT re-grade, re-tint, warm up, cool down, pink-shift, darken or brighten the backdrop, and do NOT add a colour cast from the garment, the lighting or the mood; a neutral plate stays neutral. If placed side by side, the plate and this render's background must be indistinguishable in colour. Do NOT substitute a plain studio sweep or a different location. The plate fixes the PLACE, not the crop: frame the model ONLY as the FRAMING rule says — if the plate's framing is too tight for that, pull the camera back and naturally extend the same environment (more floor, wall, ceiling); if the FRAMING rule asks for a crop, crop as directed even though the plate shows more. No on-image text.`;
   }
   const light = bd.naturalLight
     ? "LIGHTING: soft, natural daylight — gentle directional light from one side (like large diffused window light) with organic soft shadows and a natural falloff; lifelike, with neutral true-to-colour white balance (no warm cast on the garment), not a flat studio strobe."
@@ -2277,6 +2326,12 @@ function categoryScope(meta){
   if(isBottomGarment(meta)) return 'bottom';
   return 'top';
 }
+// V6.5 — legs / footwear wording follows the Framing select.
+function legsLine(meta){
+  return isCroppedFraming(meta)
+    ? "Show the model's hands. The model is fully dressed below the hero garment, but only what the FRAMING rule includes is in frame."
+    : "Show the model's hands, waist, full legs and footwear — the whole figure, not a waist-up crop.";
+}
 function complementClause(meta){
   const youth = isYouth(meta.model);
   const scope = refScope(meta) || categoryScope(meta);
@@ -2296,12 +2351,12 @@ function complementClause(meta){
     if(isBottomGarment(meta)){
       return `The ${meta.category} is the HERO garment, worn on the LOWER body. The TOP and the FOOTWEAR are fixed by the LOCKED OUTFIT reference — wear the exact same top and shoes shown there, not a neutral substitute. CRITICAL: the hero ${meta.category} is the ONLY lower-body garment — do NOT add, layer, or show any additional trousers, pants, jeans, leggings or shorts. Show the model's hands, full legs and footwear.`;
     }
-    return `Show the model's hands, waist, full legs and footwear — the whole figure, not a waist-up crop. The BOTTOMS (trousers / jeans / skirt) and the FOOTWEAR are fixed by the LOCKED OUTFIT reference — the model wears the EXACT same bottoms and shoes shown there, identical in type, colour, wash, fit, length and detail; do NOT substitute neutral trousers, different shoes or any other piece.`;
+    return `${legsLine(meta)} The BOTTOMS (trousers / jeans / skirt) and the FOOTWEAR are fixed by the LOCKED OUTFIT reference — the model wears the EXACT same bottoms and shoes shown there, identical in type, colour, wash, fit, length and detail; do NOT substitute neutral trousers, different shoes or any other piece.`;
   }
   if(isBottomGarment(meta)){
     return `The ${meta.category} is the HERO garment, worn on the LOWER body. Style it with ${meta.hasUnderRef?'the referenced UNDERSHIRT as the top':'a simple, well-fitted, neutral TOP (a plain tee or fine knit)'} so all attention stays on the ${meta.category}, plus appropriate footwear. CRITICAL: the hero ${meta.category} is the ONLY lower-body garment — do NOT add, layer, or show any additional trousers, pants, jeans, leggings or shorts under, over, or beneath it. Show the model's hands.`;
   }
-  return `Show the model's hands, waist, full legs and footwear — the whole figure, not a waist-up crop. The model wears ${youth?'simple, age-appropriate neutral bottoms':'neutral, professional trousers'} and appropriate footwear that complement the ${meta.category}.`;
+  return `${legsLine(meta)} The model wears ${youth?'simple, age-appropriate neutral bottoms':'neutral, professional trousers'} and appropriate footwear that complement the ${meta.category}.`;
 }
 // V5.1 — shoot-constant note for a locked Top / Bottom reference. Appended to the
 // reference clause so Gemini treats the locked piece as the SAME physical garment
@@ -2506,7 +2561,7 @@ True-to-life catalog realism throughout — do not 'beautify' the fabric with ad
 }
 // Optional: rewrite art direction into a tighter prompt via Claude
 async function buildClaudePrompt(localPrompt, meta){
-  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Never drop the DESIGN FIDELITY rule (asymmetry, ruching / gathers / drape, sleeve type, fitted vs boxy body — never normalise into a basic version of the category), the FIT REFERENCE rule or the DETAIL REFERENCE rule (exact construction details and their placement, e.g. a sleeve slit) when present, or the knit/weave structure rules (rib, pointelle, cable, etc.), the matte-vs-sheen finish rule, or the neutral white-balance / reference-colour rule. Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
+  const system = `You are an expert fashion AI prompt engineer for menswear e-commerce renders. Rewrite the brief into ONE dense paragraph (max 160 words, no bullets, no line breaks) optimized for Google Gemini image generation. Preserve every hard rule (ghost mannequin vs on-model, pure #FFFFFF background for ghost mannequin, front-facing, 3:4, no tags/hangers, fabric and color fidelity). Never drop the FRAMING rule (full length or the stated crop — keep the exact crop line), the DESIGN FIDELITY rule (asymmetry, ruching / gathers / drape, sleeve type, fitted vs boxy body — never normalise into a basic version of the category), the FIT REFERENCE rule or the DETAIL REFERENCE rule (exact construction details and their placement, e.g. a sleeve slit) when present, or the knit/weave structure rules (rib, pointelle, cable, etc.), the matte-vs-sheen finish rule, or the neutral white-balance / reference-colour rule. Be specific about fabric texture and the named colorway. If outfit layers (undershirt, jacket / layering piece, accessory such as a scarf) are listed, keep every one of them and how each is worn.`;
   const user = `Garment: ${meta.category}; Fabric: ${meta.fabric}${meta.fabricContent?' ('+meta.fabricContent+')':''}; Fit: ${meta.fit}; Mode: ${meta.mode==='render'?'ghost mannequin transparent product shot':'on-model editorial'}; Style: ${meta.styleName}; Colorway: ${[meta.colorName,meta.colorCode].filter(Boolean).join(' / ')||'(as named)'}; Art direction: ${meta.notes||'(none)'}${meta.detailCount?`; Detail references attached (reproduce exactly, at the shown location): ${(meta.detailNotes||[]).map((t,i)=>t||('detail '+(i+1))).join(', ')}`:''}${hasLayers(meta)?`; Outfit layers (reference images attached, reproduce exactly): ${layerNames(meta).join(', ')}`:''}\n\nBase prompt to tighten:\n${localPrompt}`;
   const resp = await fetch('https://api.anthropic.com/v1/messages',{
     method:'POST',
@@ -2640,6 +2695,7 @@ function buildMetaFromSnap(snap, angle, assetsOverride){
     mode,
     angle: usesModel ? (angle||c.angle||'front') : 'front',
     pose: c.pose||'natural',
+    framing: (c.framing && FRAMINGS.some(f=>f[0]===c.framing)) ? c.framing : 'full',   // V6.5
     backdrop: { color:c.bgColor||'#FFFFFF', label:c.bgColorLabel||'White', naturalLight:!!c.naturalLight, gradient:!!c.gradient },
     notes:(f.notes||'').trim(),
     hasTopRef: !!A.refTop, hasBottomRef: !!A.refBottom, hasFullRef: !!A.refFull,
@@ -3153,7 +3209,7 @@ function showResult(render){
                : (rt&&rb) ? '<span class="tag dim">SET · TOP+BOTTOM</span>'
                : rb ? '<span class="tag dim">BOTTOM REF</span>'
                : rt ? '<span class="tag dim">TOP REF</span>' : '';
-  const shoeTag = (render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '') + (render.meta.hasFitRef ? '<span class="tag dim">FIT REF</span>' : '') + (render.meta.hasRearRef ? '<span class="tag dim">REAR REF</span>' : '') + (render.meta.detailCount ? `<span class="tag dim">DETAIL REF ×${render.meta.detailCount}</span>` : '');   // V5.8 / V6.0
+  const shoeTag = (isCroppedFraming(render.meta) ? `<span class="tag dim">${esc((FRAMINGS.find(f=>f[0]===render.meta.framing)||['',''])[1].toUpperCase())}</span>` : '') + (render.meta.hasShoeRef ? '<span class="tag dim">FOOTWEAR REF</span>' : '') + (render.meta.hasFitRef ? '<span class="tag dim">FIT REF</span>' : '') + (render.meta.hasRearRef ? '<span class="tag dim">REAR REF</span>' : '') + (render.meta.detailCount ? `<span class="tag dim">DETAIL REF ×${render.meta.detailCount}</span>` : '');   // V5.8 / V6.0
   const layerTag = hasLayers(render.meta) ? `<span class="tag dim">+ ${esc(layerNames(render.meta).join(' · ').toUpperCase())}</span>` : '';   // V5.3
   // V5.1 — which locks shaped this render
   const masterTag = render.masterW ? `<span class="tag dim" style="color:#7CFF9B;border-color:rgba(124,255,155,0.35)">MASTER ${render.masterW}×${render.masterH}</span>` : (render.kind!=='video' && render.meta.mode!=='move' ? '<span class="tag dim" style="color:#fde68a;border-color:rgba(234,179,8,0.3)" title="Pre-V5.5 render — use Hi-Res → Enhance to create a 4K master">NO MASTER</span>' : '');   // V5.5
@@ -3189,7 +3245,7 @@ function showResult(render){
 // garment + model stay identical while the motion is real video.
 // =====================================================================
 function veoAspect(spec){ return (spec && spec.width < spec.height) ? '9:16' : '16:9'; }
-const MODEL_LOCK_CLAUSE = `MODEL IDENTITY LOCK: One attached reference image is provided ONLY to fix the model's IDENTITY — reproduce this same individual precisely: identical face, bone structure, skin tone, hair colour and hairstyle, age and body type, so it reads as unmistakably the same person in every shot. Take NOTHING ELSE from this reference: IGNORE and DO NOT reuse its background, scene, location, lighting, pose, camera angle, crop or framing. In particular, if this reference is cropped (waist-up, half-body, close-up), that crop must NOT carry over — the new shot is framed ONLY by the FRAMING rule (full body head to toe unless the art direction says otherwise). The background, scene and lighting are set by the background / art-direction instructions above and MUST follow them, never this reference. Only the person's identity carries over — garment, pose, camera angle, framing, background and scene are all set by the instructions above. SCALE (CRITICAL): this reference may show the person at a different size, distance or crop than the new shot — reproduce the FACE and features, then RE-SCALE them to a natural head size for the full-length body in this shot (head about 1/7.5–1/8 of standing height). NEVER carry over the reference's head size, head-to-body ratio or crop scale; an enlarged or oversized head is a failure. CLOTHING IN THIS IDENTITY REFERENCE (CRITICAL): whatever the person wears in it is NOT the hero garment — even if it looks like the same kind of garment or came from an earlier render of this style, it may be WRONG. NEVER copy its neckline, sleeves, fit, length, shape, colour or construction; the hero garment comes ONLY from the garment reference image(s). COLOUR GRADE (CRITICAL): take the person's IDENTITY from this reference, NOT its colour rendering — do NOT reproduce its white balance, tint, colour cast, exposure or grade. If the reference looks warm, pink, red, peach or flushed, that is a flaw of the reference: render the same person with their natural skin tone under neutral daylight-balanced light, and the backdrop at its exact specified colour.`;
+const MODEL_LOCK_CLAUSE = `MODEL IDENTITY LOCK: One attached reference image is provided ONLY to fix the model's IDENTITY — reproduce this same individual precisely: identical face, bone structure, skin tone, hair colour and hairstyle, age and body type, so it reads as unmistakably the same person in every shot. Take NOTHING ELSE from this reference: IGNORE and DO NOT reuse its background, scene, location, lighting, pose, camera angle, crop or framing. In particular, if this reference is cropped (waist-up, half-body, close-up), that crop must NOT carry over — the new shot is framed ONLY by the FRAMING rule (full body head to toe, or the selected crop, as that rule states). The background, scene and lighting are set by the background / art-direction instructions above and MUST follow them, never this reference. Only the person's identity carries over — garment, pose, camera angle, framing, background and scene are all set by the instructions above. SCALE (CRITICAL): this reference may show the person at a different size, distance or crop than the new shot — reproduce the FACE and features, then RE-SCALE them to a natural head size for the body as framed in this shot (head about 1/7.5–1/8 of standing height on a full-length figure, proportionally the same on a cropped one). NEVER carry over the reference's head size, head-to-body ratio or crop scale; an enlarged or oversized head is a failure. CLOTHING IN THIS IDENTITY REFERENCE (CRITICAL): whatever the person wears in it is NOT the hero garment — even if it looks like the same kind of garment or came from an earlier render of this style, it may be WRONG. NEVER copy its neckline, sleeves, fit, length, shape, colour or construction; the hero garment comes ONLY from the garment reference image(s). COLOUR GRADE (CRITICAL): take the person's IDENTITY from this reference, NOT its colour rendering — do NOT reproduce its white balance, tint, colour cast, exposure or grade. If the reference looks warm, pink, red, peach or flushed, that is a flaw of the reference: render the same person with their natural skin tone under neutral daylight-balanced light, and the backdrop at its exact specified colour.`;
 // V4.2 — the model-identity lock, hardened with an explicit SEX lock so a locked
 // model's sex can't be overridden by the (often male) person in a garment product
 // photo. Appends a sex-specific line to MODEL_LOCK_CLAUSE based on the chosen Sex.
@@ -3209,7 +3265,7 @@ function modelLockClause(model){
 }
 function modelLockRefs(){ return S.lockedModel ? [S.lockedModel.image] : []; }
 function garmentLockRefs(){ return S.lockedGarment ? [S.lockedGarment.image] : []; }
-const BACKGROUND_LOCK_CLAUSE = `BACKGROUND / SCENE LOCK: One attached reference image is an EMPTY BACKGROUND PLATE — the location with no people in it. It is provided ONLY to fix the BACKGROUND and environment — reproduce its setting, location, backdrop, surfaces, props, depth, perspective, time of day, colour palette and lighting faithfully, so every shot shares the same place. It contributes NOTHING about the person or clothing: do NOT copy any body, face, pose, garment, accessory or footwear from it, and if any trace of a person or clothing remains in it, ignore it completely. The hero garment and the model are defined above and must be placed INTO this empty environment. This background must read as unmistakably the same location across every shot. COLOUR FIDELITY (CRITICAL): keep the plate's EXACT colours — identical hue, saturation, brightness and white balance; never re-grade, re-tint, warm, cool, pink-shift, darken or brighten the background, and never let the garment's colour bleed or cast onto it. The plate fixes the PLACE, not the crop: it does NOT limit how much of the model is shown — if its framing is too tight for a full-length figure, pull the camera back and naturally extend the same environment (more floor, wall, ceiling) so the model fits head to toe; the FRAMING rule outranks matching this plate's exact crop.`;
+const BACKGROUND_LOCK_CLAUSE = `BACKGROUND / SCENE LOCK: One attached reference image is an EMPTY BACKGROUND PLATE — the location with no people in it. It is provided ONLY to fix the BACKGROUND and environment — reproduce its setting, location, backdrop, surfaces, props, depth, perspective, time of day, colour palette and lighting faithfully, so every shot shares the same place. It contributes NOTHING about the person or clothing: do NOT copy any body, face, pose, garment, accessory or footwear from it, and if any trace of a person or clothing remains in it, ignore it completely. The hero garment and the model are defined above and must be placed INTO this empty environment. This background must read as unmistakably the same location across every shot. COLOUR FIDELITY (CRITICAL): keep the plate's EXACT colours — identical hue, saturation, brightness and white balance; never re-grade, re-tint, warm, cool, pink-shift, darken or brighten the background, and never let the garment's colour bleed or cast onto it. The plate fixes the PLACE, not the crop: it does NOT limit how much of the model is shown — if its framing is too tight for the FRAMING rule, pull the camera back and naturally extend the same environment (more floor, wall, ceiling); if the FRAMING rule asks for a crop, crop as directed. The FRAMING rule outranks matching this plate's exact crop.`;
 function backgroundLockRefs(){ return S.lockedBackground ? [S.lockedBackground.image] : []; }
 function isCutoutMeta(meta){ return !!(meta && meta.mode!=='render' && meta.spec && meta.spec.bg==='transparent' && meta.spec.format!=='jpeg'); }
 const GARMENT_LOCK_CLAUSE = `GARMENT LOCK: One attached reference image shows the EXACT garment to depict. Replicate this same physical product precisely — identical color/colorway, fabric, knit/weave, pattern, panel construction, seams, trims, buttons and proportions — even when shown from a different camera angle. Ignore any person, mannequin or background in that reference; copy only the garment. This must be the same item across every shot.`;
@@ -3619,7 +3675,7 @@ function buildMoveStillPrompt(meta){
     ? `ART DIRECTION (follow exactly — this governs the scene, location, styling and mood): ${meta.notes}`
     : `Natural real-world lifestyle setting suitable for a fashion campaign.`;
   const refClause = referenceClause(meta);
-  return `High-end editorial fashion campaign photograph — full body, head to toe, photorealistic. ${cap(modelNoun(meta.model))} wearing the ${meta.category} — "${meta.styleName}"${colorStr?` in colorway ${colorStr}`:''} — as the hero garment (fabric: ${meta.fabric}${meta.fabricContent?', '+meta.fabricContent:''}; fit: ${meta.fit}).
+  return `High-end editorial fashion campaign photograph — ${isCroppedFraming(meta)?'framed as the FRAMING rule below directs':'full body, head to toe'}, photorealistic. ${cap(modelNoun(meta.model))} wearing the ${meta.category} — "${meta.styleName}"${colorStr?` in colorway ${colorStr}`:''} — as the hero garment (fabric: ${meta.fabric}${meta.fabricContent?', '+meta.fabricContent:''}; fit: ${meta.fit}).
 MODEL — Sex: ${m.gender}; Age: ${m.age}${isYouth(meta.model)?` (${meta.model.ageGroup} model)`:''}; Ethnicity: ${m.ethnicity||'unspecified'}; Skin tone: ${m.skin||'natural'}; Hair: ${m.hair||'natural'}${m.height?`; Height: ${m.height}`:''}.
 ${sexClause(meta.model)}
 ${angleClause(meta.angle)}
@@ -4220,7 +4276,7 @@ function shootName(id){ const g=S.shoots.find(x=>x.id===id); return g?g.name:'';
 function captureSettings(){
   const v=id=>{ const el=document.getElementById(id); return el?el.value:''; };
   return {
-    cfg:{ spec:{...S.spec}, mode:S.mode, category:S.category, fit:S.fit, angle:S.angle, angles:[...S.angles], ageGroup:S.ageGroup, pose:S.pose, moveEngine:S.moveEngine,   // V5.4 — angles ride with the group
+    cfg:{ spec:{...S.spec}, mode:S.mode, category:S.category, fit:S.fit, angle:S.angle, angles:[...S.angles], ageGroup:S.ageGroup, pose:S.pose, framing:S.framing, moveEngine:S.moveEngine,   // V5.4 — angles ride with the group
           bgColor:S.bgColor, bgColorLabel:S.bgColorLabel, naturalLight:S.naturalLight, gradient:S.gradient },
     form:{ styleName:v('styleName'), colorName:v('colorName'), colorCode:v('colorCode'), fabricContent:v('fabricContent'), fabric:v('fabric'), notes:v('notes'),
            moveMotion:v('moveMotion'), moveFrames:v('moveFrames'),
@@ -4245,12 +4301,13 @@ function applySettings(snap){
     if(c.spec) S.spec={...S.spec, ...c.spec};
     S.ageGroup=(c.ageGroup && AGE_OPTIONS[c.ageGroup]) ? c.ageGroup : '';
     S.pose=(c.pose && POSES.some(p=>p[0]===c.pose)) ? c.pose : 'natural';
+    S.framing=(c.framing && FRAMINGS.some(f=>f[0]===c.framing)) ? c.framing : 'full';   // V6.5
     S.bgColor=c.bgColor||'#FFFFFF'; S.bgColorLabel=c.bgColorLabel||'White';
     S.naturalLight=!!c.naturalLight; S.gradient=!!c.gradient;
     setMode(c.mode||'render'); setCategory(c.category||''); setFit(c.fit||'');
     S.angles=normAngles(Array.isArray(c.angles)?c.angles:[c.angle||'front']); S.angle=S.angles[0]; buildAngleButtons();   // V5.4
     if(c.moveEngine) setMoveEngine(c.moveEngine);
-    buildPoseOptions(); buildAgeGroupButtons(); buildGenderOptions(f.mGender); buildAgeOptions(f.mAge);
+    buildPoseOptions(); buildFramingOptions(); buildAgeGroupButtons(); buildGenderOptions(f.mGender); buildAgeOptions(f.mAge);
     const nb=document.getElementById('naturalLightBtn'); if(nb) nb.classList.toggle('active',S.naturalLight);
     const gb=document.getElementById('gradientBtn'); if(gb) gb.classList.toggle('active',S.gradient);
     buildBackdropSwatches(); refreshSpecUI();
@@ -4429,6 +4486,7 @@ function loadIntoForm(r){
   setMode(r.meta.mode); setCategory(r.meta.category); setFit(r.meta.fit);
   setAngle(r.meta.angle||'front');
   S.pose=(r.meta.pose && POSES.some(p=>p[0]===r.meta.pose))?r.meta.pose:'natural'; buildPoseOptions();
+  S.framing=(r.meta.framing && FRAMINGS.some(f=>f[0]===r.meta.framing))?r.meta.framing:'full'; buildFramingOptions();   // V6.5
   if(r.meta.backdrop){
     S.bgColor=r.meta.backdrop.color||'#FFFFFF'; S.bgColorLabel=r.meta.backdrop.label||'White';
     S.naturalLight=!!r.meta.backdrop.naturalLight; S.gradient=!!r.meta.backdrop.gradient;
